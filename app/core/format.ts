@@ -30,3 +30,15 @@ export const FIELD_LABELS: Record<string, string> = {
   price: "Price",
   compareAtPrice: "Compare-at price",
 };
+
+/** Read-only link to the product in Shopify admin (App Bridge resolves shopify://admin). */
+export function adminProductUrl(productGid: string): string {
+  return `shopify://admin/products/${productGid.split("/").pop()}`;
+}
+
+export const STATUS_TONE: Record<string, "success" | "caution" | "critical" | "info"> = {
+  applied: "success",
+  stale: "caution",
+  failed: "critical",
+  pending: "info",
+};

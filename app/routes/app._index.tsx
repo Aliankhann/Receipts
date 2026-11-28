@@ -5,21 +5,22 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
-import { getHealth, listChanges } from "../core/queries.server";
+import { getHealth, pageChanges } from "../core/queries.server";
 import { reconcile } from "../core/reconcile.server";
 import { graphqlFromAdmin } from "../core/admin.server";
-import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, formatTime, formatValue } from "../core/format";
+import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, adminProductUrl, formatTime, formatValue } from "../core/format";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const url = new URL(request.url);
   const field = url.searchParams.get("field");
   const source = url.searchParams.get("source");
-  const [health, changes] = await Promise.all([
+  const before = Number(url.searchParams.get("before")) || null;
+  const [health, page] = await Promise.all([
     getHealth(prisma, session.shop),
-    listChanges(prisma, session.shop, { field, source }),
+    pageChanges(prisma, session.shop, { field, source, before }),
   ]);
-  return { health, changes, field, source };
+  return { health, changes: page.rows, nextBefore: page.nextBefore, paged: Boolean(before), field, source };
 };
 
 // "Run reconcile" button: read-only queries through the same applyState as the worker.
@@ -29,7 +30,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function Changes() {
-  const { health, changes, field, source } = useLoaderData<typeof loader>();
+  const { health, changes, nextBefore, paged, field, source } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const nav = useNavigation();
   const [params] = useSearchParams();
@@ -44,8 +45,9 @@ export default function Changes() {
     else shopify.toast.show(`Reconcile checked ${r.checked}, recovered ${r.recovered}`);
   }, [fetcher.data, shopify]);
 
-  const filterHref = (key: "field" | "source", value: string | null) => {
+  const filterHref = (key: "field" | "source" | "before", value: string | null) => {
     const p = new URLSearchParams(params);
+    if (key !== "before") p.delete("before"); // a new filter starts from the newest page
     if (value) p.set(key, value);
     else p.delete(key);
     const qs = p.toString();
@@ -53,13 +55,13 @@ export default function Changes() {
   };
 
   const last = health.lastReconcile;
-  const stats: Array<[string, string | number, string]> = [
-    ["Deliveries", health.deliveries, "Events deliveries received and verified"],
-    ["Duplicates dropped", health.duplicatesDropped, "Repeat deliveries of the same delivery ID"],
-    ["Stale skipped", health.stale, "Deliveries older than the state we already had"],
-    ["Failed", health.failed, "Deliveries we couldn't apply; reconcile covers them"],
-    ["Recovered", health.recovered, "Changes found by reconcile that Events didn't give us"],
-    ["Last reconcile", last ? `${formatTime(last.at)}${last.status === "failed" ? " (failed)" : ""}` : "Never", "When the store was last checked directly"],
+  const stats: Array<[string, string | number, string, string | null]> = [
+    ["Deliveries", health.deliveries, "Events deliveries received and verified", "/app/deliveries"],
+    ["Duplicates dropped", health.duplicatesDropped, "Repeat deliveries of the same delivery ID", "/app/deliveries"],
+    ["Stale skipped", health.stale, "Deliveries older than the state we already had", "/app/deliveries?status=stale"],
+    ["Failed", health.failed, "Deliveries we couldn't apply; reconcile covers them", "/app/deliveries?status=failed"],
+    ["Recovered", health.recovered, "Changes found by reconcile that Events didn't give us", "/app?source=reconcile"],
+    ["Last reconcile", last ? `${formatTime(last.at)}${last.status === "failed" ? " (failed)" : ""}` : "Never", "When the store was last checked directly", null],
   ];
 
   return (
@@ -81,11 +83,11 @@ export default function Changes() {
 
       <s-section heading="Health">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(140px, 1fr))" gap="base">
-          {stats.map(([label, value, help]) => (
+          {stats.map(([label, value, help, href]) => (
             <s-box key={label} padding="base" borderWidth="base" borderRadius="base">
               <s-stack gap="small-200">
                 <s-text color="subdued">{label}</s-text>
-                <s-heading>{String(value)}</s-heading>
+                <s-heading>{href ? <s-link href={href}>{String(value)}</s-link> : String(value)}</s-heading>
                 <s-text color="subdued">{help}</s-text>
               </s-stack>
             </s-box>
@@ -147,7 +149,14 @@ export default function Changes() {
               {changes.map((c) => (
                 <s-table-row key={c.id}>
                   <s-table-cell>
-                    <s-link href={`/app/changes/${c.id}`}>{c.productTitle ?? "Untitled product"}</s-link>
+                    <s-stack gap="small-300">
+                      <s-link href={`/app/changes/${c.id}`}>{c.productTitle ?? "Untitled product"}</s-link>
+                      {c.field !== "deleted" && (
+                        <s-link href={adminProductUrl(c.productGid)} target="_top">
+                          <s-text color="subdued">Open in admin</s-text>
+                        </s-link>
+                      )}
+                    </s-stack>
                   </s-table-cell>
                   <s-table-cell>{FIELD_LABELS[c.field] ?? c.field}</s-table-cell>
                   <s-table-cell>{c.field === "created" ? "—" : formatValue(c.field, c.oldValue)}</s-table-cell>
@@ -160,6 +169,14 @@ export default function Changes() {
               ))}
             </s-table-body>
           </s-table>
+        )}
+        {(nextBefore || paged) && (
+          <s-box padding="base">
+            <s-stack direction="inline" gap="base">
+              {paged && <s-link href={filterHref("before", null)}>Newest changes</s-link>}
+              {nextBefore && <s-link href={filterHref("before", String(nextBefore))}>Older changes</s-link>}
+            </s-stack>
+          </s-box>
         )}
       </s-section>
     </s-page>
