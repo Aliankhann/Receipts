@@ -2,33 +2,33 @@
 
 Lead updates this after every step. The plan is `docs/private/PLAN.md` (local only, not committed).
 
-**Now:** everything that can be built and tested without your Shopify store is done and green.
+**Now:** everything that can be built and tested without your Shopify store is done and green. Your to-dos are one ordered list in `docs/HUMAN_TODO.md`.
 **Blocked on you:** S0, then the store half of S1/S3/S6/S7/S8 (see `docs/HUMAN_TODO.md`).
 
-## Progress: 57% (last milestone reported: 50%)
+## Progress: 62% (last milestone reported: 60%)
 
 Each step is weighted by the plan's hour estimate (25.75 h in total). Credit = weight × the share of
 that step that is done. The lead reports every time progress crosses a 10% line.
 
 | Step | Weight (h) | Done | Credit |
 | --- | --- | --- | --- |
-| S0 | 0.75 | 0% | 0 |
+| S0 | 0.75 | 0% (dev store ✅; CLI setup left) | 0 |
 | S1 | 1 | 70% (left: config link, app opens in store) | 0.7 |
 | S2 | 0.5 | 80% (left: your review, CSV import) | 0.4 |
-| S3 | 1.5 | 30% (left: real edits, fixtures, findings) | 0.45 |
+| S3 | 1.5 | 40% (docs answers recorded, parser aligned; left: real edits, fixtures) | 0.6 |
 | S4 | 1.5 | 100% | 1.5 |
 | S5 | 2 | 100% | 2 |
 | S6 | 2.5 | 85% (left: AC-6.9 real price edit) | 2.13 |
 | Gate A | 0.5 | 0% | 0 |
 | S7 | 2.5 | 85% (left: run against store) | 2.13 |
-| S8 | 3 | 75% (left: click-through, fixes) | 2.25 |
-| S9 | 2.5 | 90% (left: `--shop` run against store) | 2.25 |
+| S8 | 3 | 85% (deliveries page, paging, admin links, QA PASS; left: click-through) | 2.55 |
+| S9 | 2.5 | 95% (AC-9.1 to 9.4 all PASS locally; left: `--shop` run) | 2.38 |
 | Gate B | 1 | 0% | 0 |
-| S10 | 2.5 | 0% | 0 |
-| S11 | 1.5 | 25% (README drafted) | 0.38 |
-| S12 | 2 | 20% (demo script drafted) | 0.4 |
+| S10 | 2.5 | 20% (paging, links, deliveries page done ahead; left: your ranked list) | 0.5 |
+| S11 | 1.5 | 50% (fresh clone passes, QA claim audit, CI guard, secrets clean; left: store install from README) | 0.75 |
+| S12 | 2 | 25% (demo script drafted) | 0.5 |
 | Gate C | 0.5 | 0% | 0 |
-| **Total** | **25.75** | | **14.58 → 57%** |
+| **Total** | **25.75** | | **16.14 → 62%** |
 
 ## Checklist
 
@@ -54,7 +54,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 ## Last verified run (local, in the cloud session)
 
 ```
-npm test           → 9 files, 118 tests passed (41 unit + 77 QA acceptance/break)
+npm test           → 9 files, 138 tests passed (fresh clone of the branch: 125 at that commit, all passed)
 npm run typecheck  → clean
 npm run lint       → clean
 npm run build      → built
