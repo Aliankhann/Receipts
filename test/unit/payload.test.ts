@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normaliseTags, PayloadError, snapshotsFromDelivery } from "../../app/core/payload.server";
+import { fieldsChanged, normaliseTags, PayloadError, snapshotsFromDelivery } from "../../app/core/payload.server";
 
 describe("snapshotsFromDelivery", () => {
   it("reads product under data", () => {
@@ -40,5 +40,34 @@ describe("snapshotsFromDelivery", () => {
   it("tags compare as a set", () => {
     expect(normaliseTags(["b", " a", ""])).toBe("a, b");
     expect(normaliseTags("b, a")).toBe("a, b");
+  });
+});
+
+describe("documented Events envelope", () => {
+  const env = (o: Record<string, unknown>) => JSON.stringify({ topic: "Product", action: "update", fields_changed: { added: [], updated: [], removed: [] }, ...o });
+
+  it("delete prefers query_variables.productId over other GIDs in the body", () => {
+    const body = env({ action: "delete", fields_changed: { added: [], updated: [], removed: ["product[gid://shopify/Product/7]"] }, query_variables: { productId: "gid://shopify/Product/42" } });
+    expect(snapshotsFromDelivery("product_deleted", body)[0].gid).toBe("gid://shopify/Product/42");
+  });
+
+  it("query errors without data → PayloadError carrying Shopify's message", () => {
+    const body = env({ query_variables: { productId: "gid://shopify/Product/1" }, errors: [{ message: "Field 'nope' doesn't exist" }] });
+    expect(() => snapshotsFromDelivery("product_fields", body)).toThrow(/query failed: Field 'nope'/);
+  });
+
+  it("variant delivery falls back to query_variables.productId when the query has no product", () => {
+    const body = env({ query_variables: { productId: "gid://shopify/Product/3", variantsId: "gid://shopify/ProductVariant/9" }, data: { productVariant: { id: "gid://shopify/ProductVariant/9", price: "5", compareAtPrice: null, updatedAt: "x" } } });
+    expect(snapshotsFromDelivery("variant_prices", body)[0].productGid).toBe("gid://shopify/Product/3");
+  });
+
+  it("large payload envelope (payload_url, payload_size_bytes, expires_at) → PayloadError", () => {
+    const body = JSON.stringify({ payload_url: "https://x", payload_size_bytes: 9_000_000, expires_at: "2026-12-01T00:00:00Z" });
+    expect(() => snapshotsFromDelivery("product_fields", body)).toThrow(/payload_url/);
+  });
+
+  it("fieldsChanged reads Shopify's changed paths and tolerates junk", () => {
+    expect(fieldsChanged(env({ fields_changed: { added: [], updated: ["product[gid://shopify/Product/1].title"], removed: [] } }))).toEqual({ added: [], updated: ["product[gid://shopify/Product/1].title"], removed: [] });
+    expect(fieldsChanged("{")).toEqual({ added: [], updated: [], removed: [] });
   });
 });

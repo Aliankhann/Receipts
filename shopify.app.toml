@@ -34,7 +34,8 @@ api_version = "2026-10"
 
 # Next Gen Events. Every Product subscription delivers to one route:
 # /app/routes/events.products.tsx → app/core/inbox.server.ts
-# Untested until the S3 spike; see docs/learn/findings.md.
+# Needs Shopify CLI 3.92+. No query_filter on purpose: we track draft and archived products too,
+# and status changes themselves. Untested until the S3 spike; see docs/learn/findings.md.
 [events]
 api_version = "2026-10"
 

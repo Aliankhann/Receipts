@@ -3,10 +3,13 @@ import type { FieldValues, Snapshot } from "./types";
 /**
  * Turn one Events delivery body into snapshots, one per entity.
  *
- * The exact body shape is confirmed in the S3 spike (docs/learn/findings.md).
- * Until then this is deliberately tolerant: the query result may sit under
- * `data` or at the top level, and a delete is recognised by any Product GID
- * anywhere in the body.
+ * Documented body (Events reference, see docs/learn/findings.md):
+ *   { topic, action, handle, fields_changed: {added, updated, removed},
+ *     query_variables: { productId, variantsId? },
+ *     data?: <our query result>, errors?: [...] }
+ * Large payloads replace the body with { payload_url, payload_size_bytes, expires_at }.
+ * Still tolerant until real fixtures confirm it: `data` may be missing (top level
+ * is tried), and a delete falls back to any Product GID in the body.
  */
 
 export class PayloadError extends Error {}
@@ -27,7 +30,13 @@ export function snapshotsFromDelivery(handle: string, rawBody: string): Snapshot
   if (typeof body.payload_url === "string" || typeof body.payloadUrl === "string") {
     throw new PayloadError("payload_url: large payload not downloaded in v0.1; reconcile covers it");
   }
+  if (Array.isArray(body.errors) && body.errors.length && !isObj(body.data)) {
+    const msg = body.errors.map((e) => (isObj(e) ? String(e.message) : String(e))).join("; ");
+    throw new PayloadError(`query failed: ${msg}`.slice(0, 300));
+  }
   const data = (isObj(body.data) ? body.data : body) as Json;
+  const vars = isObj(body.query_variables) ? body.query_variables : {};
+  const varProductId = typeof vars.productId === "string" ? vars.productId : null;
 
   switch (handle) {
     case "product_created":
@@ -40,7 +49,7 @@ export function snapshotsFromDelivery(handle: string, rawBody: string): Snapshot
       return [productSnapshot(product)];
     }
     case "product_deleted": {
-      const gid = findProductGid(body);
+      const gid = varProductId ?? findProductGid(body);
       if (!gid) throw new PayloadError("delete delivery has no product GID");
       return [{ kind: "product", gid, productGid: gid, updatedAt: null, deleted: true, fields: {} }];
     }
@@ -52,6 +61,7 @@ export function snapshotsFromDelivery(handle: string, rawBody: string): Snapshot
       }
       const productGid =
         (product && typeof product.id === "string" && product.id) ||
+        varProductId ||
         (isObj(variant.product) && typeof variant.product.id === "string" && variant.product.id) ||
         findProductGid(body);
       if (!productGid) throw new PayloadError("variant delivery has no product GID");
@@ -132,4 +142,17 @@ function findProductGid(v: unknown): string | null {
     }
   }
   return null;
+}
+
+/** Shopify's own list of changed paths, shown on the evidence page. Empty if absent. */
+export function fieldsChanged(rawBody: string): { added: string[]; updated: string[]; removed: string[] } {
+  const empty = { added: [], updated: [], removed: [] };
+  try {
+    const fc = (JSON.parse(rawBody) as Json)?.fields_changed;
+    if (!isObj(fc)) return empty;
+    const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+    return { added: list(fc.added), updated: list(fc.updated), removed: list(fc.removed) };
+  } catch {
+    return empty;
+  }
 }

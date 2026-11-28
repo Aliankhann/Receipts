@@ -49,13 +49,21 @@ async function send(body: string, handle: string, webhookId: string, opts: { tam
     "shopify-topic": "Product",
     "shopify-api-version": "2026-10",
     "shopify-triggered-at": new Date().toISOString(),
+    "user-agent": "Shopify-Captain-Hook (chaos)",
   };
   if (opts.tamper !== "none") headers["shopify-hmac-sha256"] = hmac;
   const res = await fetch(`${URL_BASE}/events/products`, { method: "POST", headers, body: sentBody });
   return { status: res.status };
 }
+// Shaped like the Events reference: envelope + query_variables + data.
 const productBody = (id: string, title: string, updatedAt: string) =>
-  JSON.stringify({ data: { product: { id, title, status: "ACTIVE", tags: ["chaos"], updatedAt } } });
+  JSON.stringify({
+    topic: "Product",
+    action: "update",
+    fields_changed: { added: [], updated: [`product[${id}].title`], removed: [] },
+    query_variables: { productId: id },
+    data: { product: { id, title, status: "ACTIVE", tags: ["chaos"], updatedAt } },
+  });
 const wid = (s: string) => `chaos-${RUN}-${s}-${++n}`;
 
 type Result = { name: string; pass: boolean; detail: string };

@@ -7,7 +7,7 @@ step in `docs/STATUS.md`.
 
 - [ ] If the Shopify online assessment is still pending, take it first.
 - [ ] Create a Shopify Partner/developer account and a free **development store**.
-- [ ] On your machine: Node 22+, git, `npm install -g @shopify/cli@latest`, `shopify auth login`.
+- [ ] On your machine: Node 22.12+, git, `npm install -g @shopify/cli@latest` (`shopify version` must be **3.92+** for Events), `shopify auth login`.
 - [ ] Clone this repo, `npm install`, then `npx prisma migrate deploy`.
 - [ ] `shopify app config link`: create a new app. This fills `client_id` in `shopify.app.toml`.
       Commit that change. The client id isn't a secret, but **never commit `.env`**.

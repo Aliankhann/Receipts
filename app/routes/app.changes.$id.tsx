@@ -4,6 +4,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { getEvidence } from "../core/queries.server";
+import { fieldsChanged } from "../core/payload.server";
 import { FIELD_LABELS, formatTime, formatValue, shortGid } from "../core/format";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
@@ -17,11 +18,13 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   } catch {
     /* show raw */
   }
-  return { ...evidence, payload: pretty };
+  const fc = body ? fieldsChanged(body) : null;
+  const shopifySays = fc ? [...fc.added.map((p) => `added ${p}`), ...fc.updated.map((p) => `updated ${p}`), ...fc.removed.map((p) => `removed ${p}`)] : [];
+  return { ...evidence, payload: pretty, shopifySays };
 };
 
 export default function Evidence() {
-  const { change: c, history, payload } = useLoaderData<typeof loader>();
+  const { change: c, history, payload, shopifySays } = useLoaderData<typeof loader>();
   const d = c.delivery;
   const run = c.reconcileRun;
   const rows: Array<[string, string]> = d
@@ -87,6 +90,21 @@ export default function Evidence() {
           </s-paragraph>
         )}
       </s-section>
+
+      {shopifySays.length > 0 && (
+        <s-section heading="What Shopify says changed">
+          <s-unordered-list>
+            {shopifySays.map((line) => (
+              <s-list-item key={line}><code>{line}</code></s-list-item>
+            ))}
+          </s-unordered-list>
+          <s-paragraph>
+            <s-text color="subdued">
+              From the delivery&apos;s <code>fields_changed</code>. The before and after above come from our own stored state.
+            </s-text>
+          </s-paragraph>
+        </s-section>
+      )}
 
       {payload && (
         <s-section heading="Stored payload">

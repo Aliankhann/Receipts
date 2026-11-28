@@ -21,21 +21,33 @@ export function deliveryHeaders(rawBody: string, opts: { handle: string; webhook
 export const P = "gid://shopify/Product/1001";
 export const V = "gid://shopify/ProductVariant/2001";
 
-export function productBody(p: { title?: string; status?: string; tags?: string[]; updatedAt: string; id?: string }) {
+/** Body shaped like the Events reference: envelope + query_variables + data. */
+function envelope(handle: string, action: string, vars: Record<string, string>, updated: string[], data?: unknown) {
   return JSON.stringify({
-    data: { product: { id: p.id ?? P, title: p.title ?? "Alpine Mug", status: p.status ?? "ACTIVE", tags: p.tags ?? ["mug"], updatedAt: p.updatedAt } },
+    topic: "Product",
+    action,
+    handle,
+    fields_changed: { added: [], updated, removed: [] },
+    query_variables: vars,
+    ...(data === undefined ? {} : { data }),
+  });
+}
+
+export function productBody(p: { title?: string; status?: string; tags?: string[]; updatedAt: string; id?: string }, handle = "product_fields") {
+  const id = p.id ?? P;
+  return envelope(handle, handle === "product_created" ? "create" : "update", { productId: id }, [`product[${id}].title`], {
+    product: { id, title: p.title ?? "Alpine Mug", status: p.status ?? "ACTIVE", tags: p.tags ?? ["mug"], updatedAt: p.updatedAt },
   });
 }
 
 export function variantBody(v: { price: string; compareAtPrice?: string | null; updatedAt: string; id?: string }) {
-  return JSON.stringify({
-    data: {
-      productVariant: { id: v.id ?? V, price: v.price, compareAtPrice: v.compareAtPrice ?? null, updatedAt: v.updatedAt },
-      product: { id: P, title: "Alpine Mug" },
-    },
+  const id = v.id ?? V;
+  return envelope("variant_prices", "update", { productId: P, variantsId: id }, [`product[${P}].variants[${id}].price`], {
+    productVariant: { id, price: v.price, compareAtPrice: v.compareAtPrice ?? null, updatedAt: v.updatedAt },
+    product: { id: P, title: "Alpine Mug" },
   });
 }
 
 export function deleteBody(id = P) {
-  return JSON.stringify({ data: { product: { id } } });
+  return envelope("product_deleted", "delete", { productId: id }, []);
 }
