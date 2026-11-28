@@ -16,12 +16,14 @@ type Json = Record<string, unknown>;
 const PRODUCT_GID = /gid:\/\/shopify\/Product\/\d+/;
 
 export function snapshotsFromDelivery(handle: string, rawBody: string): Snapshot[] {
-  let body: Json;
+  let parsed: unknown;
   try {
-    body = JSON.parse(rawBody);
+    parsed = JSON.parse(rawBody);
   } catch {
     throw new PayloadError("body is not JSON");
   }
+  if (!isObj(parsed)) throw new PayloadError("body is not a JSON object");
+  const body = parsed;
   if (typeof body.payload_url === "string" || typeof body.payloadUrl === "string") {
     throw new PayloadError("payload_url: large payload not downloaded in v0.1; reconcile covers it");
   }

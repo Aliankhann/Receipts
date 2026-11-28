@@ -51,6 +51,7 @@ export async function listChanges(
 }
 
 export async function getEvidence(db: PrismaClient, shop: string, id: number) {
+  if (!Number.isSafeInteger(id) || id < 1) return null;
   const change = await db.change.findFirst({
     where: { id, shop },
     include: { delivery: true, reconcileRun: true },

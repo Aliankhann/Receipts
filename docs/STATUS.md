@@ -14,7 +14,7 @@ Lead updates this after every step. The plan is `docs/private/PLAN.md` (local on
 | S2 Scope and acceptance criteria | ✅ · ⏳ you | `docs/spec/acceptance.md` (AC-3.1 to AC-9.4), `test/fixtures/products.csv` (50 products, 66 variants). Left: cut what you don't want, import the CSV |
 | S3 Spike: real deliveries | 🟡 ready | subscriptions in `shopify.app.toml`; the real route stores raw bodies, so no throwaway route is needed; `npm run fixtures:export`. Left: your edits in admin, then fill `docs/learn/findings.md` |
 | S4 Contracts and CI | ✅ local | Prisma models + migration, payload types, `test`/`typecheck`/`lint`, `.github/workflows/ci.yml`. Left: CI green on GitHub after push |
-| S5 Core logic: applyState | ✅ | `app/core/apply-state.server.ts`, 15 unit tests; QA acceptance + break tests in `docs/qa/` |
+| S5 Core logic: applyState | ✅ | `app/core/apply-state.server.ts`, 15 unit tests + QA acceptance and break tests (`docs/qa/S5-S8.md`: PASS; 2 bugs found and fixed) |
 | S6 Ingest, worker and baseline | ✅ local · ⏳ store | `/events/products`, `npm run worker`, baseline = first reconcile. Left: AC-6.9 real price edit |
 | **Gate A** | ⏳ you | real price edit → 1 row; replay → still 1 row; run tests; quiz |
 | S7 Reconciliation | ✅ local · ⏳ store | `npm run reconcile` + "Run reconcile" button, 5 unit tests. Left: run against your store |
@@ -29,7 +29,7 @@ Lead updates this after every step. The plan is `docs/private/PLAN.md` (local on
 ## Last verified run (local, in the cloud session)
 
 ```
-npm test           → 5 files, 41 tests passed
+npm test           → 9 files, 118 tests passed (41 unit + 77 QA acceptance/break)
 npm run typecheck  → clean
 npm run lint       → clean
 npm run build      → built
