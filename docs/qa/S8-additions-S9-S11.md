@@ -51,3 +51,12 @@ README claims with no test or command behind them (or only source checks):
 7. "Demo data: 50 fake products": confirmed 50 unique handles (66 CSV rows); import into a store untested.
 8. "Not yet verified against a live store" Events body shape: honest, still open.
 Scenario table pass conditions match scripts/chaos.ts; Known limits match code (payload_url fails with reconcile note; deletes not queried).
+
+## Lead follow-up (after this report)
+
+- **AC-9.3 worker running: PASS.** Lead started `npm run worker`, then `npm run chaos` printed
+  "chaos: A worker is running. Stop `npm run worker`, then rerun chaos." and exited 2.
+- **CI guard widened** to `\bmutation\s*([A-Za-z_][A-Za-z0-9_]*\s*)?(\([^)]*\)\s*)?\{`. Checked: it catches
+  `mutation{`, `mutation {` and `mutation Foo($x: ID!) {`; no hits in app/, worker/, scripts/; prose like "mutations" doesn't match.
+- **Chaos cleanup:** each run now deletes its own `chaos-*` rows at the end, including on an early exit (`--keep` to inspect).
+- Overall: **PASS** for S8 additions, S9 and S11 local. Store-only items remain in docs/HUMAN_TODO.md.

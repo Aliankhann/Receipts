@@ -18,7 +18,8 @@ jobs:
       - run: npm run build
       - name: Read-only guard (no mutations in app code)
         run: |
-          if grep -rnE "^\s*mutation\b|mutation [A-Za-z_]+\s*[({]" app worker scripts; then
+          # Any GraphQL mutation shape: "mutation {", "mutation{", "mutation Name(...) {"
+          if grep -rnE '\bmutation\s*([A-Za-z_][A-Za-z0-9_]*\s*)?(\([^)]*\)\s*)?\{' app worker scripts; then
             echo "Found a GraphQL mutation. Receipts is read-only."; exit 1
           fi
       - name: Scope guard

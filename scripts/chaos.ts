@@ -1,4 +1,4 @@
-// npm run chaos [-- --url http://localhost:3000] [-- --shop your-store.myshopify.com]
+// npm run chaos [-- --url http://localhost:3000] [-- --shop your-store.myshopify.com] [-- --keep]
 //
 // Six failure scenarios against the running app. Deliveries are signed with
 // SHOPIFY_API_SECRET (from .env) and sent over HTTP to /events/products, then
@@ -182,6 +182,7 @@ async function main() {
   for (const r of results) console.log(`${r.pass ? "PASS" : "FAIL"}  ${r.name.padEnd(w)}  ${r.detail}`);
   const passed = results.filter((r) => r.pass).length;
   console.log(`\n${passed}/${results.length} passed`);
+  if (!process.argv.includes("--keep")) await cleanup();
   await db.$disconnect();
   process.exit(passed === results.length ? 0 : 1);
 }
@@ -235,8 +236,18 @@ async function runMissed(shop: string, productGid: string, updatedAt: Date, gql:
   return `exactly 1 recovered change across 2 runs (${label})`;
 }
 
+/** Remove this run's throwaway chaos-* rows (pass --keep to inspect them in prisma studio). */
+async function cleanup() {
+  await db.change.deleteMany({ where: { shop: SHOP } });
+  await db.entityState.deleteMany({ where: { shop: SHOP } });
+  await db.delivery.deleteMany({ where: { shop: SHOP } });
+  await db.reconcileRun.deleteMany({ where: { shop: SHOP } });
+  console.log(`cleaned up ${SHOP} (use --keep to leave it)`);
+}
+
 main().catch(async (e) => {
   console.error(`chaos: ${(e as Error).message}`);
+  await cleanup().catch(() => {});
   await db.$disconnect();
   process.exit(2);
 });
