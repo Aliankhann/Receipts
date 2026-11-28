@@ -58,6 +58,7 @@ Core files: `app/core/apply-state.server.ts` (pure diff + version guard), `app/c
 
 ## Working style
 
+- Lead: after each step, update the Progress table in `docs/STATUS.md` and tell the human whenever it crosses a 10% line (10%, 20%, ...).
 - One step per delegation. Pass step IDs and paths, not pasted content.
 - Reply in a few lines: what changed, command run, result, open questions.
 - Each step's acceptance criteria are in `docs/spec/acceptance.md` (IDs like AC-5.1).
