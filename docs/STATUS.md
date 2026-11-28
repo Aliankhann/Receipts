@@ -5,6 +5,31 @@ Lead updates this after every step. The plan is `docs/private/PLAN.md` (local on
 **Now:** everything that can be built and tested without your Shopify store is done and green.
 **Blocked on you:** S0, then the store half of S1/S3/S6/S7/S8 (see `docs/HUMAN_TODO.md`).
 
+## Progress: 57% (last milestone reported: 50%)
+
+Each step is weighted by the plan's hour estimate (25.75 h in total). Credit = weight × the share of
+that step that is done. The lead reports every time progress crosses a 10% line.
+
+| Step | Weight (h) | Done | Credit |
+| --- | --- | --- | --- |
+| S0 | 0.75 | 0% | 0 |
+| S1 | 1 | 70% (left: config link, app opens in store) | 0.7 |
+| S2 | 0.5 | 80% (left: your review, CSV import) | 0.4 |
+| S3 | 1.5 | 30% (left: real edits, fixtures, findings) | 0.45 |
+| S4 | 1.5 | 100% | 1.5 |
+| S5 | 2 | 100% | 2 |
+| S6 | 2.5 | 85% (left: AC-6.9 real price edit) | 2.13 |
+| Gate A | 0.5 | 0% | 0 |
+| S7 | 2.5 | 85% (left: run against store) | 2.13 |
+| S8 | 3 | 75% (left: click-through, fixes) | 2.25 |
+| S9 | 2.5 | 90% (left: `--shop` run against store) | 2.25 |
+| Gate B | 1 | 0% | 0 |
+| S10 | 2.5 | 0% | 0 |
+| S11 | 1.5 | 25% (README drafted) | 0.38 |
+| S12 | 2 | 20% (demo script drafted) | 0.4 |
+| Gate C | 0.5 | 0% | 0 |
+| **Total** | **25.75** | | **14.58 → 57%** |
+
 ## Checklist
 
 | Step | State | Evidence / what's left |
