@@ -13,7 +13,7 @@ Lead updates this after every step. The plan is `docs/private/PLAN.md` (local on
 | S1 Repo and agents | ✅ code · ⏳ you | template scaffolded, `CLAUDE.md`, `.claude/agents/{ba,dev,qa}.md`, `.claude/settings.json`; secrets search clean. Left: `shopify app config link`, app opens in your store |
 | S2 Scope and acceptance criteria | ✅ · ⏳ you | `docs/spec/acceptance.md` (AC-3.1 to AC-9.4), `test/fixtures/products.csv` (50 products, 66 variants). Left: cut what you don't want, import the CSV |
 | S3 Spike: real deliveries | 🟡 ready | subscriptions in `shopify.app.toml`; the real route stores raw bodies, so no throwaway route is needed; `npm run fixtures:export`. Left: your edits in admin, then fill `docs/learn/findings.md` |
-| S4 Contracts and CI | ✅ local | Prisma models + migration, payload types, `test`/`typecheck`/`lint`, `.github/workflows/ci.yml`. Left: CI green on GitHub after push |
+| S4 Contracts and CI | ✅ | Prisma models + migration, payload types, `test`/`typecheck`/`lint`, `.github/workflows/ci.yml`. CI green on GitHub (typecheck, lint, tests, build, read-only + scope guards) |
 | S5 Core logic: applyState | ✅ | `app/core/apply-state.server.ts`, 15 unit tests + QA acceptance and break tests (`docs/qa/S5-S8.md`: PASS; 2 bugs found and fixed) |
 | S6 Ingest, worker and baseline | ✅ local · ⏳ store | `/events/products`, `npm run worker`, baseline = first reconcile. Left: AC-6.9 real price edit |
 | **Gate A** | ⏳ you | real price edit → 1 row; replay → still 1 row; run tests; quiz |
