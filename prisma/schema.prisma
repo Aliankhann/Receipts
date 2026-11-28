@@ -1,0 +1,112 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+// ---------- Receipts ----------
+
+// Inbox + queue + health counts. One row per delivery id, however many times Shopify sends it.
+model Delivery {
+  id             Int       @id @default(autoincrement())
+  shop           String
+  webhookId      String // shopify-webhook-id: unique per delivery, the dedupe key
+  handle         String // subscription handle from shopify.app.toml
+  action         String? // create | update | delete
+  topic          String?
+  triggeredAt    String? // shopify-triggered-at, as sent
+  rawBody        String
+  receivedAt     DateTime  @default(now())
+  status         String    @default("pending") // pending | applied | stale | failed
+  attempts       Int       @default(0)
+  duplicateCount Int       @default(0)
+  lastError      String?
+  processedAt    DateTime?
+  changes        Change[]
+
+  @@unique([shop, webhookId])
+  @@index([status, id])
+}
+
+// Last known values per product or variant. This is our own "before".
+model EntityState {
+  id              Int       @id @default(autoincrement())
+  shop            String
+  gid             String
+  kind            String // product | variant
+  productGid      String
+  data            String // JSON of tracked fields
+  sourceUpdatedAt DateTime? // Shopify's updatedAt for the state we hold (version guard)
+  deletedAt       DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([shop, gid])
+  @@index([shop, productGid])
+}
+
+// The log the merchant reads. Every row points at its evidence: a delivery or a reconcile run.
+model Change {
+  id             Int           @id @default(autoincrement())
+  shop           String
+  gid            String
+  productGid     String
+  productTitle   String?
+  field          String // created | deleted | title | status | tags | price | compareAtPrice
+  oldValue       String?
+  newValue       String?
+  observedAt     DateTime      @default(now())
+  source         String // events | reconcile
+  deliveryId     Int?
+  delivery       Delivery?     @relation(fields: [deliveryId], references: [id])
+  reconcileRunId Int?
+  reconcileRun   ReconcileRun? @relation(fields: [reconcileRunId], references: [id])
+
+  @@index([shop, observedAt])
+}
+
+// Checkpoint and proof of coverage. The checkpoint is windowTo of the last succeeded run.
+model ReconcileRun {
+  id         Int       @id @default(autoincrement())
+  shop       String
+  baseline   Boolean   @default(false)
+  windowFrom DateTime?
+  windowTo   DateTime
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  checked    Int       @default(0)
+  recovered  Int       @default(0)
+  status     String    @default("running") // running | succeeded | failed
+  error      String?
+  changes    Change[]
+
+  @@index([shop, status, windowTo])
+}

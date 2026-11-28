@@ -1,0 +1,25 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate && npx prisma validate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Read-only guard (no mutations in app code)
+        run: |
+          if grep -rnE "^\s*mutation\b|mutation [A-Za-z_]+\s*[({]" app worker scripts; then
+            echo "Found a GraphQL mutation. Receipts is read-only."; exit 1
+          fi
+      - name: Scope guard
+        run: grep -qE '^scopes = "read_products"$' shopify.app.toml

@@ -1,0 +1,67 @@
+Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value,Variant SKU,Variant Grams,Variant Inventory Tracker,Variant Inventory Qty,Variant Inventory Policy,Variant Fulfillment Service,Variant Price,Variant Compare At Price,Variant Requires Shipping,Variant Taxable,Image Src,Status
+enamel-camp-mug,Enamel Camp Mug,<p>An enamel mug for slow camp mornings.</p>,Northwind Trail Supply,,Drinkware,"camp, kitchen, drinkware",TRUE,Colour,Sage,NWTS-001-1,237,shopify,25,deny,manual,14.00,18.00,TRUE,TRUE,,active
+enamel-camp-mug,,,,,,,,Colour,Clay,NWTS-001-2,287,shopify,25,deny,manual,14.00,18.00,TRUE,TRUE,,
+enamel-camp-mug,,,,,,,,Colour,Navy,NWTS-001-3,337,shopify,25,deny,manual,14.00,18.00,TRUE,TRUE,,
+trail-water-bottle,Trail Water Bottle,<p>A light bottle that fits a side pocket.</p>,Northwind Trail Supply,,Hydration,"hydration, trail, bottle",TRUE,Size,500 ml,NWTS-002-1,374,shopify,25,deny,manual,16.00,,TRUE,TRUE,,active
+trail-water-bottle,,,,,,,,Size,750 ml,NWTS-002-2,424,shopify,25,deny,manual,19.00,,TRUE,TRUE,,
+trail-water-bottle,,,,,,,,Size,1 L,NWTS-002-3,474,shopify,25,deny,manual,22.00,,TRUE,TRUE,,
+canvas-day-pack,Canvas Day Pack,<p>A canvas pack for day hikes and errands.</p>,Northwind Trail Supply,,Bags,"bags, daypack, outdoors",TRUE,Colour,Olive,NWTS-003-1,511,shopify,25,deny,manual,64.00,79.00,TRUE,TRUE,,active
+canvas-day-pack,,,,,,,,Colour,Charcoal,NWTS-003-2,561,shopify,25,deny,manual,64.00,79.00,TRUE,TRUE,,
+cast-iron-skillet,Cast Iron Skillet,<p>A pre-seasoned skillet for stovetop and campfire cooking.</p>,Northwind Trail Supply,,Cookware,"cookware, cast iron, kitchen",TRUE,Size,20 cm,NWTS-004-1,648,shopify,25,deny,manual,38.00,,TRUE,TRUE,,active
+cast-iron-skillet,,,,,,,,Size,26 cm,NWTS-004-2,698,shopify,25,deny,manual,52.00,,TRUE,TRUE,,
+cast-iron-skillet,,,,,,,,Size,30 cm,NWTS-004-3,748,shopify,25,deny,manual,68.00,,TRUE,TRUE,,
+merino-camp-socks,Merino Wool Camp Socks,<p>Wool socks for cold nights.</p>,Northwind Trail Supply,,Apparel,"apparel, socks, merino",TRUE,Size,S,NWTS-005-1,785,shopify,25,deny,manual,22.00,,TRUE,TRUE,,active
+merino-camp-socks,,,,,,,,Size,M,NWTS-005-2,835,shopify,25,deny,manual,22.00,,TRUE,TRUE,,
+merino-camp-socks,,,,,,,,Size,L,NWTS-005-3,885,shopify,25,deny,manual,22.00,,TRUE,TRUE,,
+rechargeable-headlamp,Rechargeable Headlamp,<p>A headlamp with a red night mode.</p>,Northwind Trail Supply,,Lighting,"lighting, headlamp, night",TRUE,Colour,Black,NWTS-006-1,922,shopify,25,deny,manual,34.00,42.00,TRUE,TRUE,,active
+rechargeable-headlamp,,,,,,,,Colour,Orange,NWTS-006-2,972,shopify,25,deny,manual,34.00,42.00,TRUE,TRUE,,
+cotton-bandana-pack,Cotton Bandana Pack,"<p>Three cotton bandanas for sun, dust and sweat.</p>",Northwind Trail Supply,,Apparel,"apparel, bandana, accessories",TRUE,Colour,Red,NWTS-007-1,1059,shopify,25,deny,manual,9.00,,TRUE,TRUE,,active
+cotton-bandana-pack,,,,,,,,Colour,Blue,NWTS-007-2,1109,shopify,25,deny,manual,9.00,,TRUE,TRUE,,
+cotton-bandana-pack,,,,,,,,Colour,Green,NWTS-007-3,1159,shopify,25,deny,manual,9.00,,TRUE,TRUE,,
+carbon-chef-knife,Carbon Steel Chef Knife,<p>A carbon steel knife for daily prep.</p>,Northwind Trail Supply,,Knives,"knives, kitchen, carbon steel",FALSE,Size,15 cm,NWTS-008-1,1196,shopify,25,deny,manual,79.00,,TRUE,TRUE,,draft
+carbon-chef-knife,,,,,,,,Size,20 cm,NWTS-008-2,1246,shopify,25,deny,manual,96.00,,TRUE,TRUE,,
+hard-cooler-30l,Hard Cooler 30 L,<p>A hard-sided cooler for day trips.</p>,Northwind Trail Supply,,Coolers,"coolers, outdoors, picnic",TRUE,Colour,Sand,NWTS-009-1,1333,shopify,25,deny,manual,129.00,149.00,TRUE,TRUE,,active
+hard-cooler-30l,,,,,,,,Colour,Forest,NWTS-009-2,1383,shopify,25,deny,manual,129.00,149.00,TRUE,TRUE,,
+hard-cooler-30l,,,,,,,,Colour,Slate,NWTS-009-3,1433,shopify,25,deny,manual,129.00,149.00,TRUE,TRUE,,
+camp-lantern,Camp Lantern,<p>A lantern that lights a whole tent.</p>,Northwind Trail Supply,,Lighting,"lighting, lantern, camp",TRUE,Power,Batteries,NWTS-010-1,1470,shopify,25,deny,manual,36.00,,TRUE,TRUE,,active
+camp-lantern,,,,,,,,Power,USB-C,NWTS-010-2,1520,shopify,25,deny,manual,39.00,,TRUE,TRUE,,
+forged-tent-stakes,Forged Steel Tent Stakes,<p>Six steel stakes for firm pitches.</p>,Northwind Trail Supply,,Tent Accessories,"tent, camp, hardware",TRUE,Title,Default Title,NWTS-011-1,1607,shopify,25,deny,manual,12.00,15.00,TRUE,TRUE,,active
+titanium-spork,Titanium Spork,<p>A light spork for one-pot meals.</p>,Northwind Trail Supply,,Cutlery,"cutlery, camp, titanium",TRUE,Title,Default Title,NWTS-012-1,1744,shopify,25,deny,manual,11.00,,TRUE,TRUE,,active
+camp-kettle-18l,Camp Kettle 1.8 L,<p>A kettle that boils water on any camp stove.</p>,Northwind Trail Supply,,Cookware,"kettle, kitchen, camp",TRUE,Title,Default Title,NWTS-013-1,1881,shopify,25,deny,manual,48.00,56.00,TRUE,TRUE,,active
+dutch-oven-5qt,Dutch Oven 5 Quart,<p>A heavy pot for stews and bread.</p>,Northwind Trail Supply,,Cookware,"cookware, dutch oven, kitchen",TRUE,Title,Default Title,NWTS-014-1,118,shopify,25,deny,manual,110.00,,TRUE,TRUE,,active
+walnut-cutting-board,Walnut Cutting Board,<p>A walnut board with a juice groove.</p>,Northwind Trail Supply,,Kitchen,"kitchen, wood, boards",TRUE,Title,Default Title,NWTS-015-1,255,shopify,25,deny,manual,42.00,,TRUE,TRUE,,active
+field-compass,Field Compass,<p>A baseplate compass for map work.</p>,Northwind Trail Supply,,Navigation,"navigation, outdoors, gear",TRUE,Title,Default Title,NWTS-016-1,392,shopify,25,deny,manual,18.00,,TRUE,TRUE,,active
+trail-first-aid-kit,Trail First Aid Kit,<p>A small kit for minor cuts and blisters.</p>,Northwind Trail Supply,,Safety,"safety, first aid, trail",TRUE,Title,Default Title,NWTS-017-1,529,shopify,25,deny,manual,29.00,34.00,TRUE,TRUE,,active
+insulated-sleeping-pad,Insulated Sleeping Pad,<p>An inflatable pad for cold ground.</p>,Northwind Trail Supply,,Sleep,"sleep, camp, insulation",TRUE,Title,Default Title,NWTS-018-1,666,shopify,25,deny,manual,149.00,175.00,TRUE,TRUE,,active
+compact-backpacking-stove,Compact Backpacking Stove,<p>A small stove that folds flat.</p>,Northwind Trail Supply,,Stoves,"stove, cooking, trail",TRUE,Title,Default Title,NWTS-019-1,803,shopify,25,deny,manual,89.00,,TRUE,TRUE,,active
+folding-camp-chair,Folding Camp Chair,<p>A chair that packs into its own bag.</p>,Northwind Trail Supply,,Furniture,"chairs, camp, furniture",TRUE,Title,Default Title,NWTS-020-1,940,shopify,25,deny,manual,59.00,72.00,TRUE,TRUE,,active
+ferro-fire-starter,Ferro Fire Starter,<p>A metal rod for striking sparks.</p>,Northwind Trail Supply,,Fire,"fire, camp, tools",TRUE,Title,Default Title,NWTS-021-1,1077,shopify,25,deny,manual,13.50,,TRUE,TRUE,,active
+bamboo-utensil-set,Bamboo Utensil Set,<p>Five utensils in one roll.</p>,Northwind Trail Supply,,Kitchen,"kitchen, utensils, bamboo",TRUE,Title,Default Title,NWTS-022-1,1214,shopify,25,deny,manual,24.00,,TRUE,TRUE,,active
+gooseneck-pour-over-kettle,Gooseneck Pour-Over Kettle,<p>A long spout for steady pours.</p>,Northwind Trail Supply,,Coffee,"coffee, kitchen, kettle",TRUE,Title,Default Title,NWTS-023-1,1351,shopify,25,deny,manual,46.00,,TRUE,TRUE,,active
+vacuum-flask-500ml,Vacuum Flask 500 ml,<p>A steel flask for hot drinks.</p>,Northwind Trail Supply,,Drinkware,"drinkware, flask, hydration",TRUE,Title,Default Title,NWTS-024-1,1488,shopify,25,deny,manual,34.00,40.00,TRUE,TRUE,,active
+waterproof-picnic-blanket,Waterproof Picnic Blanket,<p>A blanket with a waterproof back.</p>,Northwind Trail Supply,,Picnic,"picnic, outdoors, blanket",TRUE,Title,Default Title,NWTS-025-1,1625,shopify,25,deny,manual,39.00,,TRUE,TRUE,,active
+silnylon-tarp-3x3,Silnylon Tarp 3 x 3 m,<p>A light tarp for quick shelter.</p>,Northwind Trail Supply,,Shelter,"shelter, tarp, camp",TRUE,Title,Default Title,NWTS-026-1,1762,shopify,25,deny,manual,88.00,,TRUE,TRUE,,active
+carbon-trekking-poles,Carbon Trekking Poles,<p>A pair of poles with cork grips.</p>,Northwind Trail Supply,,Hiking,"hiking, poles, trail",TRUE,Title,Default Title,NWTS-027-1,1899,shopify,25,deny,manual,120.00,135.00,TRUE,TRUE,,active
+paracord-30m,Paracord 30 m,<p>Thirty metres of strong cord.</p>,Northwind Trail Supply,,Cordage,"rope, cordage, camp",TRUE,Title,Default Title,NWTS-028-1,136,shopify,25,deny,manual,14.00,,TRUE,TRUE,,active
+cast-iron-lid-lifter,Cast Iron Lid Lifter,<p>A hook for lifting hot lids.</p>,Northwind Trail Supply,,Accessories,"cookware, accessories, kitchen",TRUE,Title,Default Title,NWTS-029-1,273,shopify,25,deny,manual,8.50,,TRUE,TRUE,,active
+olive-wood-spoon-set,Olive Wood Spoon Set,<p>Two spoons carved from olive wood.</p>,Northwind Trail Supply,,Kitchen,"kitchen, utensils, wood",TRUE,Title,Default Title,NWTS-030-1,410,shopify,25,deny,manual,19.00,24.00,TRUE,TRUE,,active
+cast-iron-care-kit,Cast Iron Care Kit,"<p>Brush, oil and cloth for seasoning.</p>",Northwind Trail Supply,,Cookware,"cookware, care, kitchen",TRUE,Title,Default Title,NWTS-031-1,547,shopify,25,deny,manual,16.00,,TRUE,TRUE,,active
+microfibre-camp-towel,Microfibre Camp Towel,<p>A towel that dries fast.</p>,Northwind Trail Supply,,Towels,"towel, camp, quick dry",FALSE,Title,Default Title,NWTS-032-1,684,shopify,25,deny,manual,15.00,,TRUE,TRUE,,draft
+stuff-sack-set,Stuff Sack Set,<p>Three sacks for packing sleeping gear.</p>,Northwind Trail Supply,,Storage,"storage, bags, packing",TRUE,Title,Default Title,NWTS-033-1,821,shopify,25,deny,manual,22.00,,TRUE,TRUE,,active
+camp-sandals,Camp Sandals,<p>Sandals for camp and river crossings.</p>,Northwind Trail Supply,,Footwear,"footwear, camp, sandals",TRUE,Title,Default Title,NWTS-034-1,958,shopify,25,deny,manual,46.00,55.00,TRUE,TRUE,,active
+aluminium-wind-screen,Aluminium Wind Screen,<p>A screen that shields a stove from wind.</p>,Northwind Trail Supply,,Stoves,"stove, accessories, trail",TRUE,Title,Default Title,NWTS-035-1,1095,shopify,25,deny,manual,27.00,,TRUE,TRUE,,active
+enamel-dinner-plate,Enamel Dinner Plate,<p>A plate that stacks in a pot.</p>,Northwind Trail Supply,,Tableware,"tableware, enamel, camp",TRUE,Title,Default Title,NWTS-036-1,1232,shopify,25,deny,manual,9.50,,TRUE,TRUE,,active
+waterproof-map-case,Waterproof Map Case,<p>A clear sleeve for paper maps.</p>,Northwind Trail Supply,,Navigation,"navigation, accessories, paper",TRUE,Title,Default Title,NWTS-037-1,1369,shopify,25,deny,manual,12.50,,TRUE,TRUE,,active
+solar-phone-charger,Solar Phone Charger,<p>A panel that charges a phone in sun.</p>,Northwind Trail Supply,,Power,"power, solar, electronics",FALSE,Title,Default Title,NWTS-038-1,1506,shopify,25,deny,manual,58.00,70.00,TRUE,TRUE,,draft
+locking-camp-tongs,Locking Camp Tongs,<p>Tongs that lock closed for storage.</p>,Northwind Trail Supply,,Kitchen,"kitchen, utensils, camp",TRUE,Title,Default Title,NWTS-039-1,1643,shopify,25,deny,manual,17.00,,TRUE,TRUE,,active
+camp-french-press,Camp French Press,<p>A steel press for coffee at camp.</p>,Northwind Trail Supply,,Coffee,"coffee, kitchen, drinkware",TRUE,Title,Default Title,NWTS-040-1,1780,shopify,25,deny,manual,33.00,38.00,TRUE,TRUE,,active
+hardwood-prep-bowl,Hardwood Prep Bowl,<p>A bowl for chopping and mixing.</p>,Northwind Trail Supply,,Kitchen,"kitchen, wood, prep",TRUE,Title,Default Title,NWTS-041-1,1917,shopify,25,deny,manual,26.00,,TRUE,TRUE,,active
+food-storage-canister,Food Storage Canister,<p>A sealed canister for food storage.</p>,Northwind Trail Supply,,Storage,"storage, camp, food",TRUE,Title,Default Title,NWTS-042-1,154,shopify,25,deny,manual,84.00,,TRUE,TRUE,,active
+pot-gripper,Pot Gripper,<p>A grip that holds hot pots.</p>,Northwind Trail Supply,,Kitchen,"kitchen, camp, accessories",TRUE,Title,Default Title,NWTS-043-1,291,shopify,25,deny,manual,11.50,,TRUE,TRUE,,active
+recycled-fleece-jacket,Recycled Fleece Jacket,<p>A fleece made from recycled fibre.</p>,Northwind Trail Supply,,Apparel,"apparel, fleece, layers",TRUE,Title,Default Title,NWTS-044-1,428,shopify,25,deny,manual,85.00,98.00,TRUE,TRUE,,active
+packable-rain-shell,Packable Rain Shell,<p>A shell that packs into its own pocket.</p>,Northwind Trail Supply,,Apparel,"apparel, rain, layers",FALSE,Title,Default Title,NWTS-045-1,565,shopify,25,deny,manual,140.00,,TRUE,TRUE,,draft
+gravity-water-filter,Gravity Water Filter,<p>A filter that hangs from a branch.</p>,Northwind Trail Supply,,Water,"water, filter, trail",TRUE,Title,Default Title,NWTS-046-1,702,shopify,25,deny,manual,118.00,139.00,TRUE,TRUE,,active
+canvas-cooking-apron,Canvas Cooking Apron,<p>A canvas apron with two pockets.</p>,Northwind Trail Supply,,Kitchen,"kitchen, apron, canvas",TRUE,Title,Default Title,NWTS-047-1,839,shopify,25,deny,manual,32.00,,TRUE,TRUE,,active
+pizza-stone,Pizza Stone,<p>A stone for crisp bases.</p>,Northwind Trail Supply,,Kitchen,"kitchen, bake, stone",FALSE,Title,Default Title,NWTS-048-1,976,shopify,25,deny,manual,54.00,,TRUE,TRUE,,draft
+bottle-opener-keychain,Bottle Opener Keychain,<p>A small steel opener on a ring.</p>,Northwind Trail Supply,,Accessories,"accessories, keychain, camp",FALSE,Title,Default Title,NWTS-049-1,1113,shopify,25,deny,manual,8.00,,TRUE,TRUE,,archived
+hanging-mesh-organiser,Hanging Mesh Organiser,<p>A mesh pocket that hangs in a tent.</p>,Northwind Trail Supply,,Storage,"organiser, camp, storage",FALSE,Title,Default Title,NWTS-050-1,1250,shopify,25,deny,manual,19.50,,TRUE,TRUE,,archived

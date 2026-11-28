@@ -1,0 +1,52 @@
+# Status
+
+Lead updates this after every step. The plan is `docs/private/PLAN.md` (local only, not committed).
+
+**Now:** everything that can be built and tested without your Shopify store is done and green.
+**Blocked on you:** S0, then the store half of S1/S3/S6/S7/S8 (see `docs/HUMAN_TODO.md`).
+
+## Checklist
+
+| Step | State | Evidence / what's left |
+| --- | --- | --- |
+| S0 Your prep | ⏳ you | accounts, dev store, CLI login |
+| S1 Repo and agents | ✅ code · ⏳ you | template scaffolded, `CLAUDE.md`, `.claude/agents/{ba,dev,qa}.md`, `.claude/settings.json`; secrets search clean. Left: `shopify app config link`, app opens in your store |
+| S2 Scope and acceptance criteria | ✅ · ⏳ you | `docs/spec/acceptance.md` (AC-3.1 to AC-9.4), `test/fixtures/products.csv` (50 products, 66 variants). Left: cut what you don't want, import the CSV |
+| S3 Spike: real deliveries | 🟡 ready | subscriptions in `shopify.app.toml`; the real route stores raw bodies, so no throwaway route is needed; `npm run fixtures:export`. Left: your edits in admin, then fill `docs/learn/findings.md` |
+| S4 Contracts and CI | ✅ local | Prisma models + migration, payload types, `test`/`typecheck`/`lint`, `.github/workflows/ci.yml`. Left: CI green on GitHub after push |
+| S5 Core logic: applyState | ✅ | `app/core/apply-state.server.ts`, 15 unit tests; QA acceptance + break tests in `docs/qa/` |
+| S6 Ingest, worker and baseline | ✅ local · ⏳ store | `/events/products`, `npm run worker`, baseline = first reconcile. Left: AC-6.9 real price edit |
+| **Gate A** | ⏳ you | real price edit → 1 row; replay → still 1 row; run tests; quiz |
+| S7 Reconciliation | ✅ local · ⏳ store | `npm run reconcile` + "Run reconcile" button, 5 unit tests. Left: run against your store |
+| S8 Changes page and evidence | ✅ local · ⏳ store | `app/routes/app._index.tsx`, `app/routes/app.changes.$id.tsx`, query tests. Left: click through in admin, list what looks wrong |
+| S9 Failure suite | ✅ local | `npm run chaos` 6/6 twice in a row against the app running locally with a simulated Admin API. Left: rerun with `--shop` against your store |
+| **Gate B** | ⏳ you | run chaos yourself, explain each protection, write `docs/DECISIONS.md` |
+| S10 Polish | ⬜ | waits for your ranked list from the click-through |
+| S11 Release check | 🟡 | README drafted from verified claims. Left: fresh-clone install, QA pass, final secrets search |
+| S12 README, demo and tag | 🟡 | `docs/demo-script.md` drafted. Left: your "How AI was used", recording, GIF, `v0.1` tag |
+| **Gate C** | ⏳ you | |
+
+## Last verified run (local, in the cloud session)
+
+```
+npm test           → 5 files, 41 tests passed
+npm run typecheck  → clean
+npm run lint       → clean
+npm run build      → built
+npm run chaos      → 6/6 passed (run 1), 6/6 passed (run 2)
+```
+
+## Decisions made by the lead (for your review)
+
+- Project name follows the repo: **Receipts** (the plan's working name was Shiftlog).
+- HMAC is verified in our own 10-line function instead of `authenticate.webhook`. That function also
+  loads or refreshes the offline session inside the request, which breaks "ack fast" and makes chaos
+  need a real install. Header names are taken from `@shopify/shopify-api` (`ShopifyEventsHeader`).
+- The spike didn't get a throwaway logging route. The real route stores every raw body, so
+  `npm run fixtures:export` gives the same result.
+- Reconcile queries **products and variants** by `updated_at`. That closes the open question about
+  variant edits moving the product's `updatedAt` either way.
+- Baseline = the first reconcile run (no separate script). It's also a button in the app.
+- Tie rule: same `updatedAt` with different values → apply. This is what lets reconcile recover a
+  missed edit whose timestamp equals our stored one.
+- `package-lock.json` is committed (the template ignored it) so a clean clone installs the same versions.

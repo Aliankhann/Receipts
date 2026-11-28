@@ -1,0 +1,32 @@
+// Display helpers shared by the changes page and evidence page.
+
+export function formatTime(d: Date | string | null | undefined): string {
+  if (!d) return "—";
+  const date = typeof d === "string" ? new Date(d) : d;
+  return date.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+}
+
+export function formatValue(field: string, v: string | null): string {
+  if (v === null || v === "") return field === "tags" ? "(no tags)" : "—";
+  if (field === "price" || field === "compareAtPrice") return `$${v}`;
+  if (field === "status") return v.charAt(0) + v.slice(1).toLowerCase();
+  return v;
+}
+
+export function shortGid(gid: string): string {
+  return gid.replace("gid://shopify/", "").replace("/", " #");
+}
+
+export const FIELD_FILTERS = ["created", "deleted", "title", "status", "tags", "price", "compareAtPrice"] as const;
+export const SOURCE_FILTERS = ["events", "reconcile"] as const;
+
+/** Human-readable field names, shared by table and evidence page. */
+export const FIELD_LABELS: Record<string, string> = {
+  created: "Product created",
+  deleted: "Product deleted",
+  title: "Title",
+  status: "Status",
+  tags: "Tags",
+  price: "Price",
+  compareAtPrice: "Compare-at price",
+};

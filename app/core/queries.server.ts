@@ -1,0 +1,66 @@
+import type { PrismaClient } from "@prisma/client";
+import { FIELD_FILTERS, SOURCE_FILTERS } from "./format";
+
+/** Read models for the changes page. Kept here so they're unit-tested. */
+
+export interface Health {
+  deliveries: number;
+  duplicatesDropped: number;
+  stale: number;
+  failed: number;
+  pending: number;
+  recovered: number;
+  lastReconcile: { at: Date; status: string; baseline: boolean; recovered: number } | null;
+}
+
+export async function getHealth(db: PrismaClient, shop: string): Promise<Health> {
+  const [deliveries, dup, stale, failed, pending, recovered, last] = await Promise.all([
+    db.delivery.count({ where: { shop } }),
+    db.delivery.aggregate({ where: { shop }, _sum: { duplicateCount: true } }),
+    db.delivery.count({ where: { shop, status: "stale" } }),
+    db.delivery.count({ where: { shop, status: "failed" } }),
+    db.delivery.count({ where: { shop, status: "pending" } }),
+    db.change.count({ where: { shop, source: "reconcile" } }),
+    db.reconcileRun.findFirst({ where: { shop }, orderBy: { id: "desc" } }),
+  ]);
+  return {
+    deliveries,
+    duplicatesDropped: dup._sum.duplicateCount ?? 0,
+    stale,
+    failed,
+    pending,
+    recovered,
+    lastReconcile: last
+      ? { at: last.finishedAt ?? last.startedAt, status: last.status, baseline: last.baseline, recovered: last.recovered }
+      : null,
+  };
+}
+
+export async function listChanges(
+  db: PrismaClient,
+  shop: string,
+  filter: { field?: string | null; source?: string | null; take?: number },
+) {
+  const field = FIELD_FILTERS.find((f) => f === filter.field);
+  const source = SOURCE_FILTERS.find((s) => s === filter.source);
+  return db.change.findMany({
+    where: { shop, ...(field ? { field } : {}), ...(source ? { source } : {}) },
+    orderBy: { id: "desc" },
+    take: filter.take ?? 100,
+  });
+}
+
+export async function getEvidence(db: PrismaClient, shop: string, id: number) {
+  const change = await db.change.findFirst({
+    where: { id, shop },
+    include: { delivery: true, reconcileRun: true },
+  });
+  if (!change) return null;
+  // Everything else we've recorded for this entity, newest first: context for the row.
+  const history = await db.change.findMany({
+    where: { shop, gid: change.gid, NOT: { id } },
+    orderBy: { id: "desc" },
+    take: 10,
+  });
+  return { change, history };
+}

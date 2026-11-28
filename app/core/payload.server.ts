@@ -1,0 +1,133 @@
+import type { FieldValues, Snapshot } from "./types";
+
+/**
+ * Turn one Events delivery body into snapshots, one per entity.
+ *
+ * The exact body shape is confirmed in the S3 spike (docs/learn/findings.md).
+ * Until then this is deliberately tolerant: the query result may sit under
+ * `data` or at the top level, and a delete is recognised by any Product GID
+ * anywhere in the body.
+ */
+
+export class PayloadError extends Error {}
+
+type Json = Record<string, unknown>;
+
+const PRODUCT_GID = /gid:\/\/shopify\/Product\/\d+/;
+
+export function snapshotsFromDelivery(handle: string, rawBody: string): Snapshot[] {
+  let body: Json;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    throw new PayloadError("body is not JSON");
+  }
+  if (typeof body.payload_url === "string" || typeof body.payloadUrl === "string") {
+    throw new PayloadError("payload_url: large payload not downloaded in v0.1; reconcile covers it");
+  }
+  const data = (isObj(body.data) ? body.data : body) as Json;
+
+  switch (handle) {
+    case "product_created":
+    case "product_fields": {
+      const product = data.product;
+      if (!isObj(product) || typeof product.id !== "string") {
+        // Query returned null: the product is gone by the time Events ran the query.
+        throw new PayloadError("query returned no product");
+      }
+      return [productSnapshot(product)];
+    }
+    case "product_deleted": {
+      const gid = findProductGid(body);
+      if (!gid) throw new PayloadError("delete delivery has no product GID");
+      return [{ kind: "product", gid, productGid: gid, updatedAt: null, deleted: true, fields: {} }];
+    }
+    case "variant_prices": {
+      const variant = data.productVariant;
+      const product = isObj(data.product) ? data.product : null;
+      if (!isObj(variant) || typeof variant.id !== "string") {
+        throw new PayloadError("query returned no productVariant");
+      }
+      const productGid =
+        (product && typeof product.id === "string" && product.id) ||
+        (isObj(variant.product) && typeof variant.product.id === "string" && variant.product.id) ||
+        findProductGid(body);
+      if (!productGid) throw new PayloadError("variant delivery has no product GID");
+      return [
+        variantSnapshot(variant, productGid, product ? str(product.title) : null),
+      ];
+    }
+    default:
+      throw new PayloadError(`unknown handle: ${handle}`);
+  }
+}
+
+export function productSnapshot(p: Json): Snapshot {
+  const fields: FieldValues = {};
+  if ("title" in p) fields.title = str(p.title);
+  if ("status" in p) fields.status = str(p.status);
+  if ("tags" in p) fields.tags = normaliseTags(p.tags);
+  return {
+    kind: "product",
+    gid: String(p.id),
+    productGid: String(p.id),
+    updatedAt: str(p.updatedAt),
+    fields,
+    productTitle: str(p.title),
+  };
+}
+
+export function variantSnapshot(v: Json, productGid: string, productTitle: string | null): Snapshot {
+  const fields: FieldValues = {};
+  if ("price" in v) fields.price = money(v.price);
+  if ("compareAtPrice" in v) fields.compareAtPrice = money(v.compareAtPrice);
+  return {
+    kind: "variant",
+    gid: String(v.id),
+    productGid,
+    updatedAt: str(v.updatedAt),
+    fields,
+    productTitle,
+  };
+}
+
+/** Tags compare as a set: sorted, trimmed, comma-joined. */
+export function normaliseTags(tags: unknown): string {
+  const list = Array.isArray(tags) ? tags : typeof tags === "string" ? tags.split(",") : [];
+  return list
+    .map((t) => String(t).trim())
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+    .join(", ");
+}
+
+/** "10", "10.0" and "10.00" are the same price. */
+function money(v: unknown): string | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(isObj(v) && "amount" in v ? v.amount : v);
+  return Number.isFinite(n) ? n.toFixed(2) : String(v);
+}
+
+function str(v: unknown): string | null {
+  return v === null || v === undefined ? null : String(v);
+}
+
+function isObj(v: unknown): v is Json {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function findProductGid(v: unknown): string | null {
+  if (typeof v === "string") return PRODUCT_GID.exec(v)?.[0] ?? null;
+  if (Array.isArray(v)) {
+    for (const x of v) {
+      const hit = findProductGid(x);
+      if (hit) return hit;
+    }
+  } else if (isObj(v)) {
+    for (const x of Object.values(v)) {
+      const hit = findProductGid(x);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}

@@ -1,0 +1,81 @@
+# This file stores configurations for your Shopify app.
+client_id = ""
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_products"
+
+[webhooks]
+api_version = "2026-10"
+
+  # Handled by: /app/routes/webhooks.app.uninstalled.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  # Handled by: /app/routes/webhooks.app.scopes_update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  # Mandatory compliance topic for public apps only
+  # See: https://shopify.dev/docs/apps/build/privacy-law-compliance
+  # [[webhooks.subscriptions]]
+  # uri = "/webhooks/customers/data_request"
+  # compliance_topics = ["customers/data_request"]
+
+  # [[webhooks.subscriptions]]
+  # uri = "/webhooks/customers/redact"
+  # compliance_topics = ["customers/redact"]
+
+  # [[webhooks.subscriptions]]
+  # uri = "/webhooks/shop/redact"
+  # compliance_topics = ["shop/redact"]
+
+# Next Gen Events. Every Product subscription delivers to one route:
+# /app/routes/events.products.tsx → app/core/inbox.server.ts
+# Untested until the S3 spike; see docs/learn/findings.md.
+[events]
+api_version = "2026-10"
+
+  [[events.subscription]]
+  handle = "product_created"
+  topic = "Product"
+  actions = ["create"]
+  uri = "/events/products"
+  query = """
+  query created($productId: ID!) {
+    product(id: $productId) { id title status tags updatedAt }
+  }
+  """
+
+  [[events.subscription]]
+  handle = "product_deleted"
+  topic = "Product"
+  actions = ["delete"]
+  uri = "/events/products"
+
+  [[events.subscription]]
+  handle = "product_fields"
+  topic = "Product"
+  actions = ["update"]
+  triggers = ["product.title", "product.status", "product.tags"]
+  uri = "/events/products"
+  query = """
+  query fields($productId: ID!) {
+    product(id: $productId) { id title status tags updatedAt }
+  }
+  """
+
+  [[events.subscription]]
+  handle = "variant_prices"
+  topic = "Product"
+  actions = ["update"]
+  triggers = ["product.variants.price", "product.variants.compareAtPrice"]
+  uri = "/events/products"
+  query = """
+  query prices($productId: ID!, $variantsId: ID!) {
+    productVariant(id: $variantsId) { id price compareAtPrice updatedAt }
+    product(id: $productId) { id title }
+  }
+  """
