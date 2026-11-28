@@ -31,7 +31,7 @@ npm run reconcile ──▶ Admin API: products + variants updated since checkpo
 4. **Apply in one transaction.** Changes, state and delivery status commit together or not at all.
 5. **Never go backwards.** An older `updatedAt` is stale. On a tie, compare values. Deleted stays deleted.
 6. **One subscription, one entity.** Price deliveries touch variant state only.
-7. **Large payloads** (`payload_url`) are marked failed with a reason. Reconcile covers them.
+7. **Large payloads** (`payload_url`) and failed queries (`errors`) are marked failed with a reason. Reconcile covers them.
 
 Reconcile feeds Admin API results through the **same** `applyState` as the worker, so the two paths
 can't disagree. Its first run is a baseline that stores state and writes no change rows.
@@ -54,7 +54,10 @@ npm run worker                 # terminal 2: applies deliveries
 
 1. Open the app in your store admin and click **Take baseline**.
 2. Edit a product's price, title, status or tags. The change shows up in a few seconds, with a source badge.
-3. Click the product to see the evidence: delivery id, subscription, attempts, duplicates, stored payload.
+3. Click the product to see the evidence: delivery id, subscription, attempts, duplicates, Shopify's own
+   `fields_changed`, and the stored payload.
+4. **Deliveries** (in the app nav) lists every delivery, including stale and failed ones that never became
+   a change row, with the reason.
 
 Demo data: `test/fixtures/products.csv` holds 50 fake products for Admin → Products → Import.
 
