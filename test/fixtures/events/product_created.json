@@ -1,0 +1,32 @@
+{
+  "handle": "product_created",
+  "action": "create",
+  "topic": "Product",
+  "triggeredAt": "2026-11-29T07:06:47.182941Z",
+  "body": {
+    "topic": "Product",
+    "action": "create",
+    "handle": "product_created",
+    "data": {
+      "product": {
+        "id": "gid://shopify/Product/15517301440877",
+        "title": "Spike Test Tarp",
+        "status": "ACTIVE",
+        "tags": [
+          "spike"
+        ],
+        "updatedAt": "2026-11-29T07:06:47Z"
+      }
+    },
+    "fields_changed": {
+      "added": [
+        "product[id: 'gid://shopify/Product/15517301440877']"
+      ],
+      "updated": [],
+      "removed": []
+    },
+    "query_variables": {
+      "productId": "gid://shopify/Product/15517301440877"
+    }
+  }
+}

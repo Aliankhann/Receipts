@@ -1,0 +1,35 @@
+{
+  "handle": "product_fields",
+  "action": "update",
+  "topic": "Product",
+  "triggeredAt": "2026-11-29T07:07:33.049545Z",
+  "body": {
+    "topic": "Product",
+    "action": "update",
+    "handle": "product_fields",
+    "data": {
+      "product": {
+        "id": "gid://shopify/Product/15517118595437",
+        "title": "Bamboo Utensil Set Pro",
+        "status": "ACTIVE",
+        "tags": [
+          "bamboo",
+          "kitchen",
+          "spike",
+          "utensils"
+        ],
+        "updatedAt": "2026-11-29T07:07:33Z"
+      }
+    },
+    "fields_changed": {
+      "added": [],
+      "updated": [
+        "product[id: 'gid://shopify/Product/15517118595437'].title"
+      ],
+      "removed": []
+    },
+    "query_variables": {
+      "productId": "gid://shopify/Product/15517118595437"
+    }
+  }
+}

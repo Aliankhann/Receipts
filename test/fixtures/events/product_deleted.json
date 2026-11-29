@@ -1,0 +1,21 @@
+{
+  "handle": "product_deleted",
+  "action": "delete",
+  "topic": "Product",
+  "triggeredAt": "2026-11-29T07:07:14.610827Z",
+  "body": {
+    "topic": "Product",
+    "action": "delete",
+    "handle": "product_deleted",
+    "fields_changed": {
+      "added": [],
+      "updated": [],
+      "removed": [
+        "product[id: 'gid://shopify/Product/15517301440877']"
+      ]
+    },
+    "query_variables": {
+      "productId": "gid://shopify/Product/15517301440877"
+    }
+  }
+}

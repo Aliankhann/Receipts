@@ -1,0 +1,35 @@
+{
+  "handle": "variant_prices",
+  "action": "update",
+  "topic": "Product",
+  "triggeredAt": "2026-11-29T07:07:33.049545Z",
+  "body": {
+    "topic": "Product",
+    "action": "update",
+    "handle": "variant_prices",
+    "data": {
+      "productVariant": {
+        "id": "gid://shopify/ProductVariant/68189663232365",
+        "price": "26.00",
+        "compareAtPrice": null,
+        "updatedAt": "2026-11-29T07:07:33Z"
+      },
+      "product": {
+        "id": "gid://shopify/Product/15517118595437",
+        "title": "Bamboo Utensil Set Pro",
+        "updatedAt": "2026-11-29T07:07:33Z"
+      }
+    },
+    "fields_changed": {
+      "added": [],
+      "updated": [
+        "product[id: 'gid://shopify/Product/15517118595437'].variants[id: 'gid://shopify/ProductVariant/68189663232365'].price"
+      ],
+      "removed": []
+    },
+    "query_variables": {
+      "productId": "gid://shopify/Product/15517118595437",
+      "variantsId": "gid://shopify/ProductVariant/68189663232365"
+    }
+  }
+}

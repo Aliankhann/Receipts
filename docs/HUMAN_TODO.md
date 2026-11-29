@@ -3,6 +3,13 @@
 Everything an agent can't do, saved for the end in the order you'll do it. It's about 2–3 hours, plus
 recording. Tick boxes as you go and paste the outputs marked **📋** back to the lead.
 
+## Morning notes (2026-11-29)
+
+- Run `sudo pmset -a disablesleep 0` to let the Mac sleep again.
+- The app secret was printed in the chat when `shopify app env pull` ran. It's a dev app; rotate it in the
+  Dev Dashboard if you like, then run `shopify app env pull` again.
+- Steps 3, 4 and the chaos half of 6 are done. Start at step 5.
+
 ## Before you start
 
 - [ ] Shopify online assessment done (if it's still pending, do it first).
@@ -20,7 +27,7 @@ node -v                                  # 22.12 or newer
 npm install -g @shopify/cli@latest
 shopify version                          # must be 3.92+ for Events
 
-git clone https://github.com/aliankhann/receipts.git
+git clone https://github.com/Aliankhann/Receipts.git
 cd receipts
 npm install
 npx prisma migrate deploy
@@ -35,25 +42,25 @@ git add shopify.app.toml && git commit -m "Link app config"
 - [x] ~~Admin → Products → Import → `test/fixtures/products.csv`~~ Done by the lead via `shopify store execute` (50 products, 66 variants in receipts-dev).
 - [ ] Skim `docs/spec/acceptance.md` and delete anything you don't want or understand.
 
-## 3. Run it and take the baseline (10 min)
+## 3. Run it and take the baseline (10 min) ✅ done by the lead 2026-11-29
 
 ```bash
 shopify app dev        # terminal 1: pick your dev store, approve install, press p to open
 npm run worker         # terminal 2
 ```
-- [ ] Note the app URL `shopify app dev` prints (you need it in step 6).
-- [ ] In the app, click **Take baseline**. A toast reads "Baseline taken: N items stored".
+- [x] Note the app URL `shopify app dev` prints (it changes on every restart).
+- [x] ~~Click **Take baseline**~~ Done from the CLI: run 1, checked 116 (50 products, 66 variants).
 
-## 4. Spike edits: S3 (20 min)
+## 4. Spike edits: S3 (20 min) ✅ done by the lead via `shopify store execute`
 
 Do these one at a time and watch terminal 2 for `delivery N → applied`:
-- [ ] Change a variant **price**
-- [ ] Change a **title**
-- [ ] Change a **status** (Active → Draft)
-- [ ] Edit **tags**
-- [ ] **Add a variant** to a product
-- [ ] **Create** a product, then **delete** one
-- [ ] One save that changes **title and price together** (expect two deliveries)
+- [x] Change a variant **price**
+- [x] Change a **title**
+- [x] Change a **status** (Active → Draft)
+- [x] Edit **tags**
+- [x] **Add a variant** to a product
+- [x] **Create** a product, then **delete** one
+- [x] One save that changes **title and price together** (expect two deliveries)
 
 ```bash
 npm run spike:report                     # terminal 3: answers the open questions, writes docs/learn/spike-report.md
@@ -72,7 +79,7 @@ git add docs/learn/spike-report.md test/fixtures/events && git commit -m "Spike 
 
 **📋 Paste:** one ranked list of everything that looks wrong or ugly.
 
-## 6. Gate A + B: failure suite (15 min)
+## 6. Gate A + B: failure suite (15 min): chaos ✅ 6/6 twice by the lead; quiz and demo are yours
 
 ```bash
 shopify app env pull                     # writes .env (gitignored)
@@ -85,6 +92,7 @@ git add docs/qa/chaos-runs.md && git commit -m "Chaos against my store" && git p
 ```
 **📋 Nothing to paste.** Chaos appends each run's table to `docs/qa/chaos-runs.md`. Just push.
 
+- [ ] (Optional, for AC-6.9 "in admin") change one price by hand in admin and check the Changes page shows exactly one row.
 - [ ] Gate quiz: ask the lead for the five questions. Explain the flow aloud once.
 - [ ] Missed-delivery demo by hand: stop `shopify app dev` and the worker, edit a title in admin,
       start both again, click **Run reconcile**. The change should appear once with a **Reconcile** badge.
