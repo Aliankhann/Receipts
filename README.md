@@ -47,6 +47,7 @@ You need a free Shopify development store, Node 22+, and the [Shopify CLI](https
 git clone <this repo> && cd receipts
 npm install
 npx prisma migrate deploy
+npm run doctor                 # checks Node, Shopify CLI 3.92+, link, install, baseline
 shopify app config link        # create or pick an app in your Partner account
 shopify app dev                # terminal 1: installs the app on your dev store
 npm run worker                 # terminal 2: applies deliveries
@@ -69,6 +70,8 @@ Demo data: `test/fixtures/products.csv` holds 50 fake products for Admin → Pro
 | `npm run reconcile` | Reads products and variants updated since the checkpoint, recovers missed changes |
 | `npm run chaos` | Failure suite (below) |
 | `npm run fixtures:export` | Saves one real delivery per subscription to `test/fixtures/events/`, store name removed |
+| `npm run doctor` | Checks setup step by step and names the next fix |
+| `npm run spike:report` | Answers the open Events questions from real deliveries → `docs/learn/spike-report.md` |
 
 ## Failure tests
 
@@ -117,8 +120,21 @@ See [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## How AI was used
 
-<!-- Written by the author at S12: three agent roles (BA, Dev, QA), criteria before code, QA can't
-edit app code, gate reviews, what you decided and checked, and one bug the process caught. -->
+<!-- Draft by the lead agent. Recheck it and put it in your own words; add "what surprised me" after the store run. -->
+
+Claude Code agents wrote the code. I set the scope, made the calls and checked the work.
+
+- **Three roles, separate files** (`.claude/agents/`): BA (criteria, demo data, copy), Dev (code, unit tests,
+  explainers in `docs/learn/`), QA (acceptance tests, the failure suite, reports in `docs/qa/`). QA isn't allowed to edit app code.
+- **Criteria before code:** every step has numbered acceptance criteria (`docs/spec/acceptance.md`), and QA tests against those IDs.
+- **QA tried to break it** and found two real bugs: a body of literal `null` was retried 5 times instead of failing
+  at once, and a non-numeric evidence id returned 500 instead of 404. A later round found a gap in the CI read-only guard.
+  All three were fixed, with tests. See `docs/qa/`.
+- **Claims need evidence:** a pass means the command ran and its output was pasted. CI repeats it on every push.
+- **What I did:** cut scope, reviewed at three gates, ran the tests and the failure suite against my own store,
+  made the edits in admin, and wrote `docs/DECISIONS.md`.
+
+**What surprised me:** <!-- fill in after the store run, from docs/learn/spike-report.md -->
 
 ## Next
 

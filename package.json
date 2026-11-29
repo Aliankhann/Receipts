@@ -22,7 +22,9 @@
     "worker": "tsx worker/index.ts",
     "reconcile": "tsx scripts/reconcile.ts",
     "chaos": "tsx scripts/chaos.ts",
-    "fixtures:export": "tsx scripts/export-fixtures.ts"
+    "fixtures:export": "tsx scripts/export-fixtures.ts",
+    "doctor": "tsx scripts/doctor.ts",
+    "spike:report": "tsx scripts/spike-report.ts"
   },
   "type": "module",
   "engines": {

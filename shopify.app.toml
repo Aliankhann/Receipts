@@ -77,6 +77,6 @@ api_version = "2026-10"
   query = """
   query prices($productId: ID!, $variantsId: ID!) {
     productVariant(id: $variantsId) { id price compareAtPrice updatedAt }
-    product(id: $productId) { id title }
+    product(id: $productId) { id title updatedAt }
   }
   """

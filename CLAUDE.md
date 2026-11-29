@@ -8,7 +8,7 @@ The plan lives in `docs/private/PLAN.md` (never committed). Progress lives in `d
 
 1. **Read-only.** The only scope is `read_products`. No GraphQL mutations anywhere in `app/`, `worker/`, `scripts/`.
 2. **Never print or commit secrets.** Don't `cat`, `echo`, `grep` or log `.env`, tokens (`shpat_`, `shpss_`, `shpca_`) or the app secret. Fixtures must have the store domain replaced with `example.myshopify.com`.
-3. **Never push without the human's approval.** Commit freely on the working branch.
+3. **Push freely to the working branch** (`claude/*`); the human rechecks everything at the end. Merging to `main` and tagging `v0.1` happen only after Gate C.
 4. **Stay in your lane.** Edit only the files your role owns (table below). QA never edits app code.
 5. **Human-only work goes to `docs/HUMAN_TODO.md`**, then keep going on unblocked work. Don't wait.
 6. **No scope creep.** Not building: revert, write scopes, LLM summaries, other stores. Say no even if it seems helpful.

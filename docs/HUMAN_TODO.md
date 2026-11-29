@@ -21,6 +21,7 @@ git checkout claude/ecstatic-allen-482ef8
 npm install
 npx prisma migrate deploy
 
+npm run doctor                           # tells you what's missing, in order
 shopify app config link                  # "Create a new app", name it Receipts
 git add shopify.app.toml && git commit -m "Link app config"
 ```
@@ -51,12 +52,12 @@ Do these one at a time and watch terminal 2 for `delivery N → applied`:
 - [ ] One save that changes **title and price together** (expect two deliveries)
 
 ```bash
-npm run fixtures:export                  # terminal 3
-grep -ri "YOUR-STORE-NAME" test/fixtures # must print nothing
-npx prisma studio                        # Session table: refreshToken and expires are set?
+npm run spike:report                     # terminal 3: answers the open questions, writes docs/learn/spike-report.md
+npm run fixtures:export                  # saves one real body per subscription
+git add docs/learn/spike-report.md test/fixtures/events && git commit -m "Spike results" && git push
 ```
-**📋 Paste:** terminal 2's worker lines, the fixtures:export output, and whether the Session has a refreshToken.
-The lead fills in `docs/learn/findings.md` and fixes the parser if the real body differs.
+**📋 Nothing to paste.** Just push. The lead reads the report and fixtures from the branch, fills in
+`docs/learn/findings.md`, and fixes the parser if the real body differs.
 
 ## 5. Click-through: S8 + S10 input (15 min)
 
@@ -83,10 +84,10 @@ npm run worker                           # restart it
 - [ ] Missed-delivery demo by hand: stop `shopify app dev` and the worker, edit a title in admin,
       start both again, click **Run reconcile**. The change should appear once with a **Reconcile** badge.
 
-## 7. Your words (30–45 min)
+## 7. Recheck the drafts (20 min)
 
-- [ ] `docs/DECISIONS.md`: write the 8 decisions in your own words (prompts are inside).
-- [ ] README → **How AI was used** and **What surprised me** (one bug the process caught: QA found two, see `docs/qa/S5-S8.md`).
+- [ ] `docs/DECISIONS.md` and README → **How AI was used** are drafted. Recheck them and put them in your own words
+      (you'll be asked about them). Add **What surprised me** from `docs/learn/spike-report.md`.
 
 ## 8. Release: S11 + S12 (1 h)
 
