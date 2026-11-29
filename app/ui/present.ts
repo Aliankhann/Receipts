@@ -7,6 +7,7 @@ export interface ChangeRow {
   gid: string;
   productGid: string;
   productTitle: string | null;
+  variantTitle?: string | null;
   field: string;
   oldValue: string | null;
   newValue: string | null;
@@ -18,6 +19,8 @@ export interface PresentedChange {
   id: number;
   productGid: string;
   productTitle: string | null;
+  /** "2 L" for variant rows; null when absent or "Default Title". */
+  variantLabel: string | null;
   observedAt: Date | string;
   source: string;
   /** Field cell text: "Price", "Variant added", "Product created"... */
@@ -45,6 +48,12 @@ const isVariant = (gid: string) => gid.includes("/ProductVariant/");
 /** A price with no "before" means we had never seen this variant: it was added. */
 export const isVariantAdded = (c: Pick<ChangeRow, "gid" | "field" | "oldValue">) =>
   isVariant(c.gid) && c.field === "price" && c.oldValue === null;
+
+/** Shown under the product name for variant rows only. Shopify's placeholder is hidden. */
+export function variantLabel(c: Pick<ChangeRow, "gid" | "variantTitle">): string | null {
+  const t = c.variantTitle?.trim();
+  return isVariant(c.gid) && t && t !== "Default Title" ? t : null;
+}
 
 export function diffTags(oldValue: string | null, newValue: string | null) {
   const split = (v: string | null) => (v ? v.split(",").map((t) => t.trim()).filter(Boolean) : []);
@@ -85,7 +94,7 @@ export function presentChanges(rows: ChangeRow[]): PresentedChange[] {
   return rows
     .filter((r) => !hidden.has(r.id))
     .map((r): PresentedChange => {
-      const base = { id: r.id, productGid: r.productGid, productTitle: r.productTitle, observedAt: r.observedAt, source: r.source };
+      const base = { id: r.id, productGid: r.productGid, productTitle: r.productTitle, variantLabel: variantLabel(r), observedAt: r.observedAt, source: r.source };
       if (r.field === "created") {
         const vs = folded.get(r.id) ?? [];
         const note = vs.length

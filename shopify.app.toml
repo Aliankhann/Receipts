@@ -85,7 +85,7 @@ api_version = "2026-10"
   uri = "/events/products"
   query = """
   query prices($productId: ID!, $variantsId: ID!) {
-    productVariant(id: $variantsId) { id price compareAtPrice updatedAt }
+    productVariant(id: $variantsId) { id title price compareAtPrice updatedAt }
     product(id: $productId) { id title updatedAt }
   }
   """

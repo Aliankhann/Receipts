@@ -4,6 +4,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { adminController } from "../container.server";
 import { FIELD_LABELS, cap, formatTimeExact as formatTime, shortGid } from "../ui/format";
+import { variantLabel } from "../ui/present";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -55,6 +56,7 @@ export default function Evidence() {
                   ? `A new variant was added at ${view.after}.`
                   : `${view.before} → ${view.after}`}
           </s-text>
+          {variantLabel(c) && <s-text color="subdued">Variant: {variantLabel(c)}</s-text>}
           <s-text color="subdued">
             {shortGid(c.gid)} · observed {formatTime(c.observedAt)}
           </s-text>

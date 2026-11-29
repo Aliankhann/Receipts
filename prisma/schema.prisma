@@ -80,6 +80,7 @@ model Change {
   gid            String
   productGid     String
   productTitle   String?
+  variantTitle   String? // display only: which variant a price row is about
   field          String // created | deleted | title | status | tags | price | compareAtPrice
   oldValue       String?
   newValue       String?

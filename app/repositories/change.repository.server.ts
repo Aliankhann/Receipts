@@ -7,6 +7,7 @@ export interface NewChange {
   gid: string;
   productGid: string;
   productTitle: string | null;
+  variantTitle?: string | null;
   field: ChangeField;
   oldValue: string | null;
   newValue: string | null;

@@ -10,6 +10,17 @@ const row = (o: Partial<ChangeRow>): ChangeRow => ({
   observedAt: new Date("2026-11-29T07:00:00Z"), ...o,
 });
 
+describe("variant label", () => {
+  const price = (variantTitle: string | null, gid = V(7)) => presentChanges([row({ gid, field: "price", oldValue: "1.00", newValue: "2.00", variantTitle })])[0];
+  it("shows the variant title on variant rows", () => expect(price("2 L").variantLabel).toBe("2 L"));
+  it("hides Default Title, empty and missing", () => {
+    expect(price("Default Title").variantLabel).toBeNull();
+    expect(price("").variantLabel).toBeNull();
+    expect(price(null).variantLabel).toBeNull();
+  });
+  it("never labels product rows", () => expect(price("2 L", P).variantLabel).toBeNull());
+});
+
 describe("presentChanges", () => {
   it("a price row with no before is 'Variant added' and shows no variant id", () => {
     const [r] = presentChanges([row({ gid: V(68190860837229), field: "price", newValue: "34.00" })]);

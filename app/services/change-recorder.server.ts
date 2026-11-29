@@ -27,6 +27,7 @@ export async function recordSnapshot(
         gid: snap.gid,
         productGid: snap.productGid,
         productTitle,
+        variantTitle: snap.kind === "variant" ? (snap.variantTitle ?? null) : null,
         field: c.field,
         oldValue: c.oldValue,
         newValue: c.newValue,

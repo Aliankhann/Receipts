@@ -9,7 +9,7 @@ describe("Shopify catalog client (fake GraphQL)", () => {
     const gql: GraphQL = async (q, v = {}) => {
       calls.push([q.includes("productVariants") ? "variants" : "products", v]);
       if (q.includes("productVariants")) {
-        return { data: { productVariants: { nodes: [{ id: "gid://shopify/ProductVariant/2", price: "5", compareAtPrice: null, updatedAt: "x", product: { id: "gid://shopify/Product/1", title: "Mug" } }], pageInfo: { hasNextPage: false, endCursor: null } } } };
+        return { data: { productVariants: { nodes: [{ id: "gid://shopify/ProductVariant/2", title: "2 L", price: "5", compareAtPrice: null, updatedAt: "x", product: { id: "gid://shopify/Product/1", title: "Mug" } }], pageInfo: { hasNextPage: false, endCursor: null } } } };
       }
       const page2 = v.after === "c1";
       return { data: { products: { nodes: [{ id: `gid://shopify/Product/${page2 ? 3 : 1}`, title: "Mug", status: "ACTIVE", tags: [], updatedAt: "x" }], pageInfo: { hasNextPage: !page2, endCursor: page2 ? null : "c1" } } } };
@@ -19,7 +19,8 @@ describe("Shopify catalog client (fake GraphQL)", () => {
     expect(calls.map(([k, v]) => [k, v.after])).toEqual([["products", null], ["products", "c1"], ["variants", null]]);
     expect(calls[0][1].query).toBe("updated_at:>='2026-11-28T12:00:00.000Z'");
     expect(pages.flat().map((s) => s.kind)).toEqual(["product", "product", "variant"]);
-    expect(pages[2][0]).toMatchObject({ productGid: "gid://shopify/Product/1", fields: { price: "5.00" } });
+    expect(pages[2][0]).toMatchObject({ productGid: "gid://shopify/Product/1", fields: { price: "5.00" }, variantTitle: "2 L" });
+
   });
 
   it("no filter for a baseline; retries throttling; surfaces other errors", async () => {

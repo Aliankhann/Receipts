@@ -143,6 +143,7 @@ export default function Changes() {
                   <s-table-cell>
                     <s-stack gap="small-300">
                       <s-link href={`/app/changes/${c.id}`}>{c.productTitle ?? "Untitled product"}</s-link>
+                      {c.variantLabel && <s-text color="subdued">{c.variantLabel}</s-text>}
                       {c.label !== "Product deleted" && (
                         <s-link href={adminProductUrl(c.productGid)} target="_top">
                           <s-text color="subdued">Open in admin</s-text>

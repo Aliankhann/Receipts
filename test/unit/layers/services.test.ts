@@ -101,6 +101,16 @@ describe("ReconcileService (fake Catalog)", () => {
     expect([a.baseline, a.recovered, b.recovered, c.recovered]).toEqual([true, 0, 1, 0]);
     expect(m.data.changes[0]).toMatchObject({ field: "title", source: "reconcile", reconcileRunId: b.runId });
   });
+  it("stores the variant title on variant rows only; a later title-only rename adds no row", async () => {
+    const { reconcile, m } = setup();
+    const V = "gid://shopify/ProductVariant/5";
+    const variant = (price: string, title: string, updatedAt: string): Snapshot => ({ kind: "variant", gid: V, productGid: P, updatedAt, fields: { price }, productTitle: "Mug", variantTitle: title });
+    await reconcile.run(SHOP, catalog([[variant("1.00", "2 L", "2026-11-28T12:00:00Z")]]), { now: new Date("2026-11-28T13:00:00Z") });
+    await reconcile.run(SHOP, catalog([[variant("2.00", "2 L", "2026-11-28T13:30:00Z")]]));
+    await reconcile.run(SHOP, catalog([[variant("2.00", "Two litres", "2026-11-28T13:40:00Z")]]));
+    expect(m.data.changes).toHaveLength(1);
+    expect(m.data.changes[0]).toMatchObject({ field: "price", newValue: "2.00", variantTitle: "2 L" });
+  });
   it("asks the catalog for checkpoint − 5 min", async () => {
     const { reconcile } = setup();
     await reconcile.run(SHOP, catalog([[]]), { now: new Date("2026-11-28T13:00:00Z") });

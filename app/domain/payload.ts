@@ -100,6 +100,7 @@ export function variantSnapshot(v: Json, productGid: string, productTitle: strin
     updatedAt: str(v.updatedAt),
     fields,
     productTitle,
+    variantTitle: str(v.title),
   };
 }
 

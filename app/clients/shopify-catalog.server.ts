@@ -27,7 +27,7 @@ const PRODUCTS_QUERY = `#graphql
 const VARIANTS_QUERY = `#graphql
   query ReconcileVariants($first: Int!, $after: String, $query: String) {
     productVariants(first: $first, after: $after, query: $query) {
-      nodes { id price compareAtPrice updatedAt product { id title } }
+      nodes { id title price compareAtPrice updatedAt product { id title } }
       pageInfo { hasNextPage endCursor }
     }
   }`;

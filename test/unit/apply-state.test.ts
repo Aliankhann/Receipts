@@ -97,6 +97,11 @@ describe("applyState", () => {
     expect(r.next?.fields).toEqual({ title: "Cup", tags: "a, b" });
   });
 
+  it("a variant title difference alone is unchanged and creates no change row", () => {
+    const r = applyState(stored({ price: "10.00" }), { ...variant({ price: "10.00" }, t(10)), variantTitle: "Renamed" });
+    expect(r).toMatchObject({ outcome: "unchanged", changes: [], next: null });
+  });
+
   it("unseen variant outside baseline → changes with null 'before'", () => {
     const r = applyState(null, variant({ price: "9.00", compareAtPrice: null }));
     expect(r.outcome).toBe("created");

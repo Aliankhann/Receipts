@@ -22,6 +22,13 @@ describe("snapshotsFromDelivery", () => {
     expect(snaps[0]).toMatchObject({ kind: "variant", productGid: "gid://shopify/Product/1", fields: { price: "10.00", compareAtPrice: null } });
   });
 
+  it("variant title is parsed when present and optional when missing", () => {
+    const mk = (extra: object) => JSON.stringify({ query_variables: { productId: "gid://shopify/Product/1", variantsId: "gid://shopify/ProductVariant/9" }, data: { productVariant: { id: "gid://shopify/ProductVariant/9", price: "5", compareAtPrice: null, updatedAt: "x", ...extra }, product: { id: "gid://shopify/Product/1", title: "Bottle", updatedAt: "x" } } });
+    expect(snapshotsFromDelivery("variant_prices", mk({ title: "2 L" }))[0].variantTitle).toBe("2 L");
+    expect(snapshotsFromDelivery("variant_prices", mk({}))[0].variantTitle).toBeNull();
+    expect(snapshotsFromDelivery("variant_prices", mk({ title: "2 L" }))[0].fields).toEqual({ price: "5.00", compareAtPrice: null });
+  });
+
   it("delete finds the product GID anywhere, ignoring variant GIDs", () => {
     const [s] = snapshotsFromDelivery("product_deleted", JSON.stringify({ x: { v: "gid://shopify/ProductVariant/5" }, ids: ["gid://shopify/Product/42"] }));
     expect(s).toMatchObject({ gid: "gid://shopify/Product/42", deleted: true });

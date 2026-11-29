@@ -24,6 +24,8 @@ export interface Snapshot {
   fields: FieldValues;
   /** Display only. Never compared, never advances the version. */
   productTitle?: string | null;
+  /** Display only (variants): which variant. Never compared, never creates a change. */
+  variantTitle?: string | null;
 }
 
 /** What we have stored for one entity. */
