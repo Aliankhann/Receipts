@@ -86,15 +86,6 @@ export function memoryStore() {
       async titleOf(shop, productGid) {
         return (data.states.get(key(shop, productGid))?.state.fields.title as string | undefined) ?? null;
       },
-      async variantCounts(shop, productGids) {
-        const out: Record<string, number> = {};
-        for (const [k, v] of data.states) {
-          if (k.startsWith(`${shop}|`) && v.kind === "variant" && !v.state.deletedAt && productGids.includes(v.productGid)) {
-            out[v.productGid] = (out[v.productGid] ?? 0) + 1;
-          }
-        }
-        return out;
-      },
       async findRow() {
         return null;
       },

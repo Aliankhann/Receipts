@@ -3,7 +3,7 @@ import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { adminController } from "../container.server";
-import { FIELD_LABELS, cap, formatTime, shortGid } from "../ui/format";
+import { FIELD_LABELS, cap, formatTimeExact as formatTime, shortGid } from "../ui/format";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -56,7 +56,7 @@ export default function Evidence() {
                   : `${view.before} → ${view.after}`}
           </s-text>
           <s-text color="subdued">
-            {view.variant ? `${view.variant} · ` : ""}{shortGid(c.gid)} · observed {formatTime(c.observedAt)}
+            {shortGid(c.gid)} · observed {formatTime(c.observedAt)}
           </s-text>
           {c.field === "tags" && (
             <s-text color="subdued">

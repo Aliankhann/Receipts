@@ -22,11 +22,9 @@ export interface PresentedChange {
   source: string;
   /** Field cell text: "Price", "Variant added", "Product created"... */
   label: string;
-  /** Which variant, when it is useful to say so. */
-  variant: string | null;
   before: string;
   after: string;
-  /** Extra line under the After value, e.g. "with 1 variant ($0.00)". */
+  /** Extra subdued line under the After value, e.g. "with 1 variant ($0.00)" or "+ spike, − sale". */
   note: string | null;
 }
 
@@ -48,11 +46,6 @@ const isVariant = (gid: string) => gid.includes("/ProductVariant/");
 export const isVariantAdded = (c: Pick<ChangeRow, "gid" | "field" | "oldValue">) =>
   isVariant(c.gid) && c.field === "price" && c.oldValue === null;
 
-/** Last 6 digits of the variant id. Variant titles are not in the delivery query, so this is what we have. */
-export function variantName(gid: string): string {
-  return `Variant …${gid.split("/").pop()!.slice(-6)}`;
-}
-
 export function diffTags(oldValue: string | null, newValue: string | null) {
   const split = (v: string | null) => (v ? v.split(",").map((t) => t.trim()).filter(Boolean) : []);
   const before = split(oldValue);
@@ -63,21 +56,22 @@ export function diffTags(oldValue: string | null, newValue: string | null) {
   };
 }
 
-function tagCells(c: ChangeRow): [string, string] {
+/** Before and After show the full tag lists. The note under After shows what moved. */
+function tagCells(c: ChangeRow): Pick<PresentedChange, "before" | "after" | "note"> {
   const { added, removed } = diffTags(c.oldValue, c.newValue);
-  return [removed.length ? removed.map((t) => `− ${t}`).join(", ") : "—", added.length ? added.map((t) => `+ ${t}`).join(", ") : "—"];
+  const diff = [...added.map((t) => `+ ${t}`), ...removed.map((t) => `− ${t}`)].join(", ");
+  return { before: formatValue("tags", c.oldValue), after: formatValue("tags", c.newValue), note: diff || null };
 }
 
 /**
- * variantCounts: how many variants we hold per product gid. Used to say which variant a
- * price row is about, only when the product has more than one.
+ * Turns a page of stored rows into display rows. Variants born with their product are folded
+ * into its "Product created" row. Nothing here changes the rows themselves.
  */
-export function presentChanges(rows: ChangeRow[], variantCounts: Record<string, number>): PresentedChange[] {
+export function presentChanges(rows: ChangeRow[]): PresentedChange[] {
   const ms = (d: Date | string) => new Date(d).getTime();
   const created = rows.filter((r) => r.field === "created");
   const createdFor = (r: ChangeRow) =>
     created.find((c) => c.productGid === r.productGid && Math.abs(ms(c.observedAt) - ms(r.observedAt)) <= SAME_MOMENT_MS);
-  // Variants born with their product fold into its "Product created" row.
   const folded = new Map<number, ChangeRow[]>();
   const hidden = new Set<number>();
   for (const r of rows) {
@@ -91,7 +85,7 @@ export function presentChanges(rows: ChangeRow[], variantCounts: Record<string, 
   return rows
     .filter((r) => !hidden.has(r.id))
     .map((r): PresentedChange => {
-      const base = { id: r.id, productGid: r.productGid, productTitle: r.productTitle, observedAt: r.observedAt, source: r.source, variant: null, note: null };
+      const base = { id: r.id, productGid: r.productGid, productTitle: r.productTitle, observedAt: r.observedAt, source: r.source };
       if (r.field === "created") {
         const vs = folded.get(r.id) ?? [];
         const note = vs.length
@@ -99,16 +93,22 @@ export function presentChanges(rows: ChangeRow[], variantCounts: Record<string, 
           : null;
         return { ...base, label: FIELD_LABELS.created, before: "—", after: formatValue("created", r.newValue), note };
       }
-      if (r.field === "deleted") return { ...base, label: FIELD_LABELS.deleted, before: "—", after: "—" };
+      // Deleted products keep their name in oldValue; Before shows it, After has nothing.
+      if (r.field === "deleted") {
+        return { ...base, label: FIELD_LABELS.deleted, before: r.oldValue ?? r.productTitle ?? "—", after: "—", note: null };
+      }
       if (isVariantAdded(r)) {
-        return { ...base, label: "Variant added", variant: variantName(r.gid), before: "—", after: formatValue("price", r.newValue) };
+        return { ...base, label: "Variant added", before: "—", after: formatValue("price", r.newValue), note: null };
       }
-      const variant = isVariant(r.gid) && (variantCounts[r.productGid] ?? 0) > 1 ? variantName(r.gid) : null;
-      const label = FIELD_LABELS[r.field] ?? r.field;
       if (r.field === "tags") {
-        const [before, after] = tagCells(r);
-        return { ...base, label, before, after };
+        return { ...base, label: FIELD_LABELS.tags, ...tagCells(r) };
       }
-      return { ...base, label, variant, before: formatValue(r.field, r.oldValue), after: formatValue(r.field, r.newValue) };
+      return {
+        ...base,
+        label: FIELD_LABELS[r.field] ?? r.field,
+        before: formatValue(r.field, r.oldValue),
+        after: formatValue(r.field, r.newValue),
+        note: null,
+      };
     });
 }

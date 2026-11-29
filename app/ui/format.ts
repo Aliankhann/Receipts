@@ -1,14 +1,37 @@
-// Display helpers shared by the changes page and evidence page.
+// Display helpers shared by the changes, deliveries and evidence pages.
 
-export function formatTime(d: Date | string | null | undefined): string {
-  if (!d) return "—";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Built by hand (not toLocaleString) so the server render is the same on every machine.
+function parts(d: Date | string | null | undefined) {
+  if (!d) return null;
   const date = typeof d === "string" ? new Date(d) : d;
-  if (Number.isNaN(date.getTime())) return "—";
-  // UTC and labelled, so server render and browser agree and nobody guesses the zone.
-  const text = date.toLocaleString("en-US", {
-    timeZone: "UTC", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
-  });
-  return `${text} UTC`;
+  if (Number.isNaN(date.getTime())) return null;
+  const hour = date.getUTCHours();
+  return {
+    year: date.getUTCFullYear(),
+    month: MONTHS[date.getUTCMonth()],
+    day: date.getUTCDate(),
+    h12: hour % 12 || 12,
+    ampm: hour < 12 ? "AM" : "PM",
+    min: String(date.getUTCMinutes()).padStart(2, "0"),
+    sec: String(date.getUTCSeconds()).padStart(2, "0"),
+  };
+}
+
+/** Table time, UTC: "Nov 29, 7:27 PM UTC". The year shows only when it is not this year. */
+export function formatTime(d: Date | string | null | undefined, now: Date = new Date()): string {
+  const p = parts(d);
+  if (!p) return "—";
+  const year = p.year === now.getUTCFullYear() ? "" : `, ${p.year}`;
+  return `${p.month} ${p.day}${year}, ${p.h12}:${p.min} ${p.ampm} UTC`;
+}
+
+/** Evidence time, exact and UTC: "Nov 29, 2026, 7:27:11 PM UTC". */
+export function formatTimeExact(d: Date | string | null | undefined): string {
+  const p = parts(d);
+  if (!p) return "—";
+  return `${p.month} ${p.day}, ${p.year}, ${p.h12}:${p.min}:${p.sec} ${p.ampm} UTC`;
 }
 
 export function formatValue(field: string, v: string | null): string {
@@ -35,6 +58,14 @@ export const FIELD_LABELS: Record<string, string> = {
   tags: "Tags",
   price: "Price",
   compareAtPrice: "Compare-at price",
+};
+
+/** Friendly names for the Events subscriptions. The raw handle stays visible under them. */
+export const SUBSCRIPTION_NAMES: Record<string, string> = {
+  product_fields: "Product fields",
+  variant_prices: "Variant prices",
+  product_created: "Product created",
+  product_deleted: "Product deleted",
 };
 
 /** Read-only link to the product in Shopify admin (App Bridge resolves shopify://admin). */

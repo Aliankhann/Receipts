@@ -12,8 +12,6 @@ export interface EntityStateRepository {
   save(shop: string, ref: EntityRef, state: StoredState): Promise<void>;
   /** Last known title of a product, for labelling change rows. */
   titleOf(shop: string, productGid: string): Promise<string | null>;
-  /** How many (not deleted) variants we hold per product. Products with none are absent. */
-  variantCounts(shop: string, productGids: string[]): Promise<Record<string, number>>;
   /** Test/chaos helper: overwrite one stored state. */
   findRow(shop: string, gid: string): Promise<{ id: number; data: string; sourceUpdatedAt: Date | null } | null>;
 }
@@ -43,16 +41,6 @@ export function entityStateRepository(db: Db): EntityStateRepository {
     async titleOf(shop, productGid) {
       const row = await db.entityState.findUnique({ where: { shop_gid: { shop, gid: productGid } }, select: { data: true } });
       return row ? ((JSON.parse(row.data).title as string | undefined) ?? null) : null;
-    },
-
-    async variantCounts(shop, productGids) {
-      if (!productGids.length) return {};
-      const rows = await db.entityState.groupBy({
-        by: ["productGid"],
-        where: { shop, kind: "variant", deletedAt: null, productGid: { in: productGids } },
-        _count: { _all: true },
-      });
-      return Object.fromEntries(rows.map((r) => [r.productGid, r._count._all]));
     },
 
     findRow(shop, gid) {

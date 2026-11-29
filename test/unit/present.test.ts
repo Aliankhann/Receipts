@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diffTags, presentChanges, type ChangeRow } from "../../app/ui/present";
-import { formatTime } from "../../app/ui/format";
+import { formatTime, formatTimeExact } from "../../app/ui/format";
 
 const P = "gid://shopify/Product/1";
 const V = (n: number) => `gid://shopify/ProductVariant/${n}`;
@@ -11,21 +11,22 @@ const row = (o: Partial<ChangeRow>): ChangeRow => ({
 });
 
 describe("presentChanges", () => {
-  it("a price row with no before is 'Variant added'", () => {
-    const [r] = presentChanges([row({ gid: V(68190860837229), field: "price", newValue: "34.00" })], {});
-    expect(r).toMatchObject({ label: "Variant added", before: "—", after: "$34.00", variant: "Variant …837229" });
+  it("a price row with no before is 'Variant added' and shows no variant id", () => {
+    const [r] = presentChanges([row({ gid: V(68190860837229), field: "price", newValue: "34.00" })]);
+    expect(r).toMatchObject({ label: "Variant added", before: "—", after: "$34.00", note: null });
+    expect(JSON.stringify(r)).not.toMatch(/837229|Variant …/);
   });
 
-  it("names the variant on price edits only when the product has several", () => {
+  it("a price edit shows before and after, with no variant id", () => {
     const edit = row({ gid: V(5300), field: "price", oldValue: "24.00", newValue: "26.00" });
-    expect(presentChanges([edit], { [P]: 1 })[0].variant).toBeNull();
-    expect(presentChanges([edit], { [P]: 2 })[0]).toMatchObject({ label: "Price", variant: "Variant …5300" });
+    expect(presentChanges([edit])[0]).toMatchObject({ label: "Price", before: "$24.00", after: "$26.00" });
+    expect(JSON.stringify(presentChanges([edit]))).not.toMatch(/5300|Variant …/);
   });
 
   it("folds the default variant into 'Product created' when born in the same moment", () => {
     const created = row({ field: "created", newValue: "Tarp", observedAt: new Date("2026-11-29T07:00:00.004Z") });
     const variant = row({ gid: V(1), field: "price", newValue: "0.00" });
-    const out = presentChanges([created, variant], {});
+    const out = presentChanges([created, variant]);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ label: "Product created", after: "Tarp", note: "with 1 variant ($0.00)" });
   });
@@ -33,12 +34,27 @@ describe("presentChanges", () => {
   it("keeps a later added variant as its own row", () => {
     const created = row({ field: "created", newValue: "Tarp" });
     const later = row({ gid: V(2), field: "price", newValue: "9.00", observedAt: new Date("2026-11-29T08:00:00Z") });
-    expect(presentChanges([created, later], {})).toHaveLength(2);
+    expect(presentChanges([created, later])).toHaveLength(2);
   });
 
-  it("shows tag additions and removals instead of full lists", () => {
-    const [r] = presentChanges([row({ field: "tags", oldValue: "a, b", newValue: "a, c, d" })], {});
-    expect(r).toMatchObject({ before: "− b", after: "+ c, + d" });
+  it("shows the full tag lists in Before and After, and the diff as a note under After", () => {
+    const [r] = presentChanges([row({ field: "tags", oldValue: "a, b", newValue: "a, c, d" })]);
+    expect(r).toMatchObject({ label: "Tags", before: "a, b", after: "a, c, d", note: "+ c, + d, − b" });
+  });
+
+  it("a tag added to an empty list reads '(no tags)' before and '+ spike' as the diff", () => {
+    const [r] = presentChanges([row({ field: "tags", oldValue: null, newValue: "spike" })]);
+    expect(r).toMatchObject({ before: "(no tags)", after: "spike", note: "+ spike" });
+  });
+
+  it("a deleted product shows its name in Before (stored oldValue) and nothing in After", () => {
+    const [r] = presentChanges([row({ field: "deleted", oldValue: "Spike Test Tarp", newValue: null })]);
+    expect(r).toMatchObject({ label: "Product deleted", before: "Spike Test Tarp", after: "—" });
+  });
+
+  it("a deleted product with no stored name falls back to the product title", () => {
+    const [r] = presentChanges([row({ field: "deleted", oldValue: null, productTitle: "Spike Test Tarp" })]);
+    expect(r).toMatchObject({ before: "Spike Test Tarp", after: "—" });
   });
 });
 
@@ -47,8 +63,17 @@ describe("diffTags / formatTime", () => {
     expect(diffTags(null, "x")).toEqual({ added: ["x"], removed: [] });
     expect(diffTags("x, y", "")).toEqual({ added: [], removed: ["x", "y"] });
   });
-  it("formats in labelled UTC", () => {
-    expect(formatTime("2026-11-29T07:06:30Z")).toBe("Nov 29, 2026, 7:06:30 AM UTC");
-    expect(formatTime("garbage")).toBe("—");
+
+  it("table time is short UTC with no seconds, and the year only when it is not this year", () => {
+    const now = new Date("2026-06-01T00:00:00Z");
+    expect(formatTime("2026-11-29T19:27:30Z", now)).toBe("Nov 29, 7:27 PM UTC");
+    expect(formatTime("2026-11-29T07:06:30Z", now)).toBe("Nov 29, 7:06 AM UTC");
+    expect(formatTime("2025-01-05T00:00:00Z", now)).toBe("Jan 5, 2025, 12:00 AM UTC");
+    expect(formatTime("garbage", now)).toBe("—");
+  });
+
+  it("evidence time keeps the year and seconds", () => {
+    expect(formatTimeExact("2026-11-29T07:06:30Z")).toBe("Nov 29, 2026, 7:06:30 AM UTC");
+    expect(formatTimeExact("garbage")).toBe("—");
   });
 });

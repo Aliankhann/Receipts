@@ -13,6 +13,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return adminController.changesPage(session.shop, new URL(request.url));
 };
 
+const NOWRAP = { whiteSpace: "nowrap" } as const;
+
 // "Run reconcile" button: read-only queries through the same recordSnapshot as the worker.
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
@@ -76,8 +78,8 @@ export default function Changes() {
           {stats.map(([label, value, help, href]) => (
             <s-box key={label} padding="base" borderWidth="base" borderRadius="base">
               <s-stack gap="small-200">
-                <s-text color="subdued">{label}</s-text>
-                <s-heading>{href ? <s-link href={href}>{String(value)}</s-link> : String(value)}</s-heading>
+                <s-text color="subdued">{href ? <s-link href={href}>{label}</s-link> : label}</s-text>
+                <span style={{ fontSize: typeof value === "number" ? 26 : 16, fontWeight: 600, lineHeight: 1.2 }}>{String(value)}</span>
                 <s-text color="subdued">{help}</s-text>
               </s-stack>
             </s-box>
@@ -141,7 +143,6 @@ export default function Changes() {
                   <s-table-cell>
                     <s-stack gap="small-300">
                       <s-link href={`/app/changes/${c.id}`}>{c.productTitle ?? "Untitled product"}</s-link>
-                      {c.variant && <s-text color="subdued">{c.variant}</s-text>}
                       {c.label !== "Product deleted" && (
                         <s-link href={adminProductUrl(c.productGid)} target="_top">
                           <s-text color="subdued">Open in admin</s-text>
@@ -161,9 +162,9 @@ export default function Changes() {
                       c.after
                     )}
                   </s-table-cell>
-                  <s-table-cell>{formatTime(c.observedAt)}</s-table-cell>
+                  <s-table-cell><span style={NOWRAP}>{formatTime(c.observedAt)}</span></s-table-cell>
                   <s-table-cell>
-                    <s-badge tone={c.source === "events" ? "info" : "caution"}>{sourceLabel(c.source)}</s-badge>
+                    <s-badge tone={c.source === "events" ? "neutral" : "info"}>{sourceLabel(c.source)}</s-badge>
                   </s-table-cell>
                 </s-table-row>
               ))}

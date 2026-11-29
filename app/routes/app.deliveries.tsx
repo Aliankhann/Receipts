@@ -3,7 +3,10 @@ import { useLoaderData, useSearchParams } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { adminController } from "../container.server";
-import { DELIVERY_STATUSES, STATUS_TONE, cap, formatTime } from "../ui/format";
+import { DELIVERY_STATUSES, STATUS_TONE, SUBSCRIPTION_NAMES, cap, formatTime } from "../ui/format";
+
+const MONO = { fontSize: 12 };
+const NOWRAP = { whiteSpace: "nowrap" } as const;
 
 // Every Events delivery, including the ones that never became a change row:
 // stale (older than what we held) and failed (with the reason).
@@ -74,12 +77,13 @@ export default function Deliveries() {
                 <s-table-row key={d.id}>
                   <s-table-cell>
                     <s-stack gap="small-300">
-                      <s-text>{d.handle}</s-text>
-                      <s-text color="subdued"><code>{d.webhookId}</code></s-text>
+                      <s-text>{SUBSCRIPTION_NAMES[d.handle] ?? d.handle}</s-text>
+                      <s-text color="subdued"><code style={MONO}>{d.handle}</code></s-text>
+                      <s-text color="subdued"><code style={MONO}>{d.webhookId}</code></s-text>
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell><s-badge tone={STATUS_TONE[d.status] ?? "info"}>{cap(d.status)}</s-badge></s-table-cell>
-                  <s-table-cell>{formatTime(d.receivedAt)}</s-table-cell>
+                  <s-table-cell><span style={NOWRAP}>{formatTime(d.receivedAt)}</span></s-table-cell>
                   <s-table-cell>{d.attempts}</s-table-cell>
                   <s-table-cell>{d.duplicateCount}</s-table-cell>
                   <s-table-cell>{d.changeCount}</s-table-cell>
