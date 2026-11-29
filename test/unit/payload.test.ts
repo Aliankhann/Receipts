@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldsChanged, normaliseTags, PayloadError, snapshotsFromDelivery } from "../../app/core/payload.server";
+import { fieldsChanged, normaliseTags, PayloadError, snapshotsFromDelivery } from "../../app/domain/payload";
 
 describe("snapshotsFromDelivery", () => {
   it("reads product under data", () => {

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import { applyState } from "./apply-state.server";
-import type { ApplyResult, Snapshot, StoredState } from "./types";
+import { applyState } from "../domain/apply-state";
+import type { ApplyResult, Snapshot, StoredState } from "../domain/types";
 
 type Tx = Prisma.TransactionClient;
 

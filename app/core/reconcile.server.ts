@@ -1,8 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { withBusyRetry } from "./db-retry.server";
-import { productSnapshot, variantSnapshot } from "./payload.server";
+import { productSnapshot, variantSnapshot } from "../domain/payload";
 import { applySnapshot } from "./store.server";
-import type { Snapshot } from "./types";
+import type { Snapshot } from "../domain/types";
 
 /**
  * Reconcile: ask the Admin API what changed since the last checkpoint and feed

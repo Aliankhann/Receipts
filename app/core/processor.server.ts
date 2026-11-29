@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { withBusyRetry } from "./db-retry.server";
-import { PayloadError, snapshotsFromDelivery } from "./payload.server";
+import { PayloadError, snapshotsFromDelivery } from "../domain/payload";
 import { applySnapshot } from "./store.server";
 
 export const MAX_ATTEMPTS = 5;

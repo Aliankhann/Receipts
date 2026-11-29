@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, DELIVERY_STATUSES } from "../../app/core/queries.server";
-import { fieldsChanged } from "../../app/core/payload.server";
+import { fieldsChanged } from "../../app/domain/payload";
 import { reconcile } from "../../app/core/reconcile.server";
 import { drain } from "../../app/core/processor.server";
 import { FIELD_FILTERS, SOURCE_FILTERS, formatValue } from "../../app/core/format";

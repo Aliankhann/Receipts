@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyState } from "../../app/core/apply-state.server";
-import type { Snapshot, StoredState } from "../../app/core/types";
+import { applyState } from "../../app/domain/apply-state";
+import type { Snapshot, StoredState } from "../../app/domain/types";
 
 const P = "gid://shopify/Product/1";
 const V = "gid://shopify/ProductVariant/1";
