@@ -75,16 +75,29 @@ describe("diffTags / formatTime", () => {
     expect(diffTags("x, y", "")).toEqual({ added: [], removed: ["x", "y"] });
   });
 
-  it("table time is short UTC with no seconds, and the year only when it is not this year", () => {
+  it("table time is short US Eastern with no seconds, and the year only when it is not this year", () => {
     const now = new Date("2026-06-01T00:00:00Z");
-    expect(formatTime("2026-11-29T19:27:30Z", now)).toBe("Nov 29, 7:27 PM UTC");
-    expect(formatTime("2026-11-29T07:06:30Z", now)).toBe("Nov 29, 7:06 AM UTC");
-    expect(formatTime("2025-01-05T00:00:00Z", now)).toBe("Jan 5, 2025, 12:00 AM UTC");
+    expect(formatTime("2026-11-29T19:27:30Z", now)).toBe("Nov 29, 2:27 PM EST");
+    expect(formatTime("2026-11-29T07:06:30Z", now)).toBe("Nov 29, 2:06 AM EST");
+    expect(formatTime("2025-01-04T05:00:00Z", now)).toBe("Jan 4, 2025, 12:00 AM EST");
     expect(formatTime("garbage", now)).toBe("—");
   });
 
-  it("evidence time keeps the year and seconds", () => {
-    expect(formatTimeExact("2026-11-29T07:06:30Z")).toBe("Nov 29, 2026, 7:06:30 AM UTC");
+  it("winter instant shows EST", () => {
+    expect(formatTime("2026-11-29T19:27:11Z", new Date("2026-06-01T00:00:00Z"))).toBe("Nov 29, 2:27 PM EST");
+  });
+
+  it("summer instant shows EDT", () => {
+    expect(formatTime("2026-07-04T16:00:00Z", new Date("2026-06-01T00:00:00Z"))).toBe("Jul 4, 12:00 PM EDT");
+  });
+
+  it("date crossing uses the Eastern date, not the UTC date", () => {
+    expect(formatTime("2026-11-30T03:00:00Z", new Date("2026-06-01T00:00:00Z"))).toBe("Nov 29, 10:00 PM EST");
+  });
+
+  it("evidence time keeps the year and seconds, in US Eastern", () => {
+    expect(formatTimeExact("2026-11-29T19:27:11Z")).toBe("Nov 29, 2026, 2:27:11 PM EST");
+    expect(formatTimeExact("2026-07-04T16:00:00Z")).toBe("Jul 4, 2026, 12:00:00 PM EDT");
     expect(formatTimeExact("garbage")).toBe("—");
   });
 });

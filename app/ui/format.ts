@@ -1,37 +1,43 @@
 // Display helpers shared by the changes, deliveries and evidence pages.
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** Every displayed time is shown in US Eastern time (EST in winter, EDT in summer). */
+export const DISPLAY_TIME_ZONE = "America/New_York";
 
-// Built by hand (not toLocaleString) so the server render is the same on every machine.
-function parts(d: Date | string | null | undefined) {
+// Intl with an explicit locale and zone gives the same text on the server and in the browser.
+function zoned(date: Date, options: Intl.DateTimeFormatOptions): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of new Intl.DateTimeFormat("en-US", { timeZone: DISPLAY_TIME_ZONE, ...options }).formatToParts(date)) {
+    out[p.type] = p.value;
+  }
+  return out;
+}
+
+function toDate(d: Date | string | null | undefined): Date | null {
   if (!d) return null;
   const date = typeof d === "string" ? new Date(d) : d;
-  if (Number.isNaN(date.getTime())) return null;
-  const hour = date.getUTCHours();
-  return {
-    year: date.getUTCFullYear(),
-    month: MONTHS[date.getUTCMonth()],
-    day: date.getUTCDate(),
-    h12: hour % 12 || 12,
-    ampm: hour < 12 ? "AM" : "PM",
-    min: String(date.getUTCMinutes()).padStart(2, "0"),
-    sec: String(date.getUTCSeconds()).padStart(2, "0"),
-  };
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Table time, UTC: "Nov 29, 7:27 PM UTC". The year shows only when it is not this year. */
+/** Table time: "Nov 29, 2:27 PM EST". The year shows only when it is not this year in the display zone. */
 export function formatTime(d: Date | string | null | undefined, now: Date = new Date()): string {
-  const p = parts(d);
-  if (!p) return "—";
-  const year = p.year === now.getUTCFullYear() ? "" : `, ${p.year}`;
-  return `${p.month} ${p.day}${year}, ${p.h12}:${p.min} ${p.ampm} UTC`;
+  const date = toDate(d);
+  if (!date) return "—";
+  const p = zoned(date, {
+    year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short",
+  });
+  const thisYear = zoned(now, { year: "numeric" }).year;
+  const year = p.year === thisYear ? "" : `, ${p.year}`;
+  return `${p.month} ${p.day}${year}, ${p.hour}:${p.minute} ${p.dayPeriod} ${p.timeZoneName}`;
 }
 
-/** Evidence time, exact and UTC: "Nov 29, 2026, 7:27:11 PM UTC". */
+/** Evidence time, exact: "Nov 29, 2026, 2:27:11 PM EST". */
 export function formatTimeExact(d: Date | string | null | undefined): string {
-  const p = parts(d);
-  if (!p) return "—";
-  return `${p.month} ${p.day}, ${p.year}, ${p.h12}:${p.min}:${p.sec} ${p.ampm} UTC`;
+  const date = toDate(d);
+  if (!date) return "—";
+  const p = zoned(date, {
+    year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true, timeZoneName: "short",
+  });
+  return `${p.month} ${p.day}, ${p.year}, ${p.hour}:${p.minute}:${p.second} ${p.dayPeriod} ${p.timeZoneName}`;
 }
 
 export function formatValue(field: string, v: string | null): string {

@@ -36,3 +36,7 @@ pnpm-lock.yaml
 *.sqlite-wal
 *.sqlite-shm
 /test/.tmp/
+
+# Internal working notes (kept locally, not published)
+docs/STATUS.md
+docs/HUMAN_TODO.md
