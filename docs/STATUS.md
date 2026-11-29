@@ -5,7 +5,7 @@ Lead updates this after every step. The plan is `docs/private/PLAN.md` (local on
 **Now:** everything that can be built and tested without your Shopify store is done and green. Your to-dos are one ordered list in `docs/HUMAN_TODO.md`.
 **Blocked on you:** S0, then the store half of S1/S3/S6/S7/S8 (see `docs/HUMAN_TODO.md`).
 
-## Progress: 62% (last milestone reported: 60%)
+## Progress: 65% (last milestone reported: 60%)
 
 Each step is weighted by the plan's hour estimate (25.75 h in total). Credit = weight × the share of
 that step that is done. The lead reports every time progress crosses a 10% line.
@@ -15,7 +15,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S0 | 0.75 | 0% (dev store ✅; CLI setup left) | 0 |
 | S1 | 1 | 70% (left: config link, app opens in store) | 0.7 |
 | S2 | 0.5 | 80% (left: your review, CSV import) | 0.4 |
-| S3 | 1.5 | 40% (docs answers recorded, parser aligned; left: real edits, fixtures) | 0.6 |
+| S3 | 1.5 | 45% (docs answers recorded, parser aligned, `spike:report` auto-answers; left: real edits) | 0.68 |
 | S4 | 1.5 | 100% | 1.5 |
 | S5 | 2 | 100% | 2 |
 | S6 | 2.5 | 85% (left: AC-6.9 real price edit) | 2.13 |
@@ -23,12 +23,12 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S7 | 2.5 | 85% (left: run against store) | 2.13 |
 | S8 | 3 | 85% (deliveries page, paging, admin links, QA PASS; left: click-through) | 2.55 |
 | S9 | 2.5 | 95% (AC-9.1 to 9.4 all PASS locally; left: `--shop` run) | 2.38 |
-| Gate B | 1 | 0% | 0 |
+| Gate B | 1 | 20% (DECISIONS.md drafted; left: your recheck, chaos on store) | 0.2 |
 | S10 | 2.5 | 20% (paging, links, deliveries page done ahead; left: your ranked list) | 0.5 |
-| S11 | 1.5 | 50% (fresh clone passes, QA claim audit, CI guard, secrets clean; left: store install from README) | 0.75 |
-| S12 | 2 | 25% (demo script drafted) | 0.5 |
+| S11 | 1.5 | 55% (fresh clone passes, QA claim audit, CI guard, `doctor`; left: store install from README) | 0.83 |
+| S12 | 2 | 40% (demo script, How AI was used drafted; left: surprise, recording, GIF, tag) | 0.8 |
 | Gate C | 0.5 | 0% | 0 |
-| **Total** | **25.75** | | **16.14 → 62%** |
+| **Total** | **25.75** | | **16.79 → 65%** |
 
 ## Checklist
 

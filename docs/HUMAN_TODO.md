@@ -77,8 +77,9 @@ npm run chaos -- --url <app URL from step 3> --shop YOUR-STORE.myshopify.com
 npm run chaos -- --url <app URL from step 3> --shop YOUR-STORE.myshopify.com
 npm test
 npm run worker                           # restart it
+git add docs/qa/chaos-runs.md && git commit -m "Chaos against my store" && git push
 ```
-**📋 Paste:** both chaos tables.
+**📋 Nothing to paste.** Chaos appends each run's table to `docs/qa/chaos-runs.md`. Just push.
 
 - [ ] Gate quiz: ask the lead for the five questions. Explain the flow aloud once.
 - [ ] Missed-delivery demo by hand: stop `shopify app dev` and the worker, edit a title in admin,

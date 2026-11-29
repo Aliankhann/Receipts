@@ -182,6 +182,14 @@ async function main() {
   for (const r of results) console.log(`${r.pass ? "PASS" : "FAIL"}  ${r.name.padEnd(w)}  ${r.detail}`);
   const passed = results.filter((r) => r.pass).length;
   console.log(`\n${passed}/${results.length} passed`);
+  // Saved for the README and the gate review, so nobody has to copy the table by hand.
+  const table = results.map((r) => `${r.pass ? "PASS" : "FAIL"}  ${r.name.padEnd(w)}  ${r.detail}`).join("\n");
+  const { appendFileSync, mkdirSync } = await import("node:fs");
+  mkdirSync("docs/qa", { recursive: true });
+  appendFileSync(
+    "docs/qa/chaos-runs.md",
+    `\n## ${new Date().toISOString()} · run ${RUN} · ${arg("shop") ? "real store" : "simulated Admin API"}\n\n\`\`\`\n${table}\n\n${passed}/${results.length} passed\n\`\`\`\n`,
+  );
   if (!process.argv.includes("--keep")) await cleanup();
   await db.$disconnect();
   process.exit(passed === results.length ? 0 : 1);
