@@ -10,6 +10,11 @@ recording. Tick boxes as you go and paste the outputs marked **📋** back to th
 
 ## 1. Machine setup (10 min)
 
+> Done in the cloud session (2026-11-29): Shopify account, org, dev store `receipts-dev.myshopify.com`,
+> CLI login, `shopify app config link` (committed). On your own computer you still need the clone,
+> `npm install`, `npx prisma migrate deploy` and `shopify auth login`, because `shopify app dev`
+> needs a tunnel the cloud container can't open. Skip `shopify app config link`: it's already linked.
+
 ```bash
 node -v                                  # 22.12 or newer
 npm install -g @shopify/cli@latest
@@ -17,7 +22,6 @@ shopify version                          # must be 3.92+ for Events
 
 git clone https://github.com/aliankhann/receipts.git
 cd receipts
-git checkout claude/ecstatic-allen-482ef8
 npm install
 npx prisma migrate deploy
 

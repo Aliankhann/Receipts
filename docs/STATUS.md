@@ -2,18 +2,18 @@
 
 Lead updates this after every step. The plan is `docs/private/PLAN.md` (local only, not committed).
 
-**Now:** everything that can be built and tested without your Shopify store is done and green. Your to-dos are one ordered list in `docs/HUMAN_TODO.md`.
-**Blocked on you:** S0, then the store half of S1/S3/S6/S7/S8 (see `docs/HUMAN_TODO.md`).
+**Now:** Shopify account, partner org, dev store `receipts-dev` and the linked **Receipts** app are set up (cloud session, 2026-11-29). `shopify app dev` can't run in the cloud container: the Cloudflare tunnel can't connect out, so Shopify can't deliver events to it.
+**Blocked on you:** run `shopify app dev` + `npm run worker` on your own computer (or connect it via Remote Control), then the store half of S3/S6/S7/S8 (see `docs/HUMAN_TODO.md`).
 
-## Progress: 65% (last milestone reported: 60%)
+## Progress: 69% (last milestone reported: 60%)
 
 Each step is weighted by the plan's hour estimate (25.75 h in total). Credit = weight × the share of
 that step that is done. The lead reports every time progress crosses a 10% line.
 
 | Step | Weight (h) | Done | Credit |
 | --- | --- | --- | --- |
-| S0 | 0.75 | 0% (dev store ✅; CLI setup left) | 0 |
-| S1 | 1 | 70% (left: config link, app opens in store) | 0.7 |
+| S0 | 0.75 | 100% | 0.75 |
+| S1 | 1 | 85% (config linked; left: app opens in store) | 0.85 |
 | S2 | 0.5 | 80% (left: your review, CSV import) | 0.4 |
 | S3 | 1.5 | 45% (docs answers recorded, parser aligned, `spike:report` auto-answers; left: real edits) | 0.68 |
 | S4 | 1.5 | 100% | 1.5 |
@@ -28,14 +28,14 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S11 | 1.5 | 55% (fresh clone passes, QA claim audit, CI guard, `doctor`; left: store install from README) | 0.83 |
 | S12 | 2 | 40% (demo script, How AI was used drafted; left: surprise, recording, GIF, tag) | 0.8 |
 | Gate C | 0.5 | 0% | 0 |
-| **Total** | **25.75** | | **16.79 → 65%** |
+| **Total** | **25.75** | | **17.69 → 69%** |
 
 ## Checklist
 
 | Step | State | Evidence / what's left |
 | --- | --- | --- |
-| S0 Your prep | ⏳ you | accounts, dev store, CLI login |
-| S1 Repo and agents | ✅ code · ⏳ you | template scaffolded, `CLAUDE.md`, `.claude/agents/{ba,dev,qa}.md`, `.claude/settings.json`; secrets search clean. Left: `shopify app config link`, app opens in your store |
+| S0 Your prep | ✅ | Shopify account + org AlianTests, dev store `receipts-dev.myshopify.com`, CLI 5.1.0 logged in |
+| S1 Repo and agents | ✅ code · ⏳ you | template scaffolded, `CLAUDE.md`, `.claude/agents/{ba,dev,qa}.md`, `.claude/settings.json`; secrets search clean. `shopify app config link` done (app **Receipts**). Left: app opens in your store |
 | S2 Scope and acceptance criteria | ✅ · ⏳ you | `docs/spec/acceptance.md` (AC-3.1 to AC-9.4), `test/fixtures/products.csv` (50 products, 66 variants). Left: cut what you don't want, import the CSV |
 | S3 Spike: real deliveries | 🟡 ready | subscriptions in `shopify.app.toml`; the real route stores raw bodies, so no throwaway route is needed; `npm run fixtures:export`. Left: your edits in admin, then fill `docs/learn/findings.md` |
 | S4 Contracts and CI | ✅ | Prisma models + migration, payload types, `test`/`typecheck`/`lint`, `.github/workflows/ci.yml`. CI green on GitHub (typecheck, lint, tests, build, read-only + scope guards) |
