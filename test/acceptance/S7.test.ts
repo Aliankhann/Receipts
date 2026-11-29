@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { PrismaClient } from "@prisma/client";
-import { OVERLAP_MS, lastCheckpoint, reconcile } from "../../app/core/reconcile.server";
-import { drain } from "../../app/core/processor.server";
-import { getHealth } from "../../app/core/queries.server";
+import { type PrismaClient } from "@prisma/client";
+import { OVERLAP_MS, lastCheckpoint, reconcile, drain, getHealth } from "../helpers/app";
 import { freshDb, resetDb } from "../helpers/db";
 import { SHOP, deleteBody, productBody, variantBody } from "../helpers/deliveries";
 import { PG, VG, baseStore, fakeApi, noSleep, sender, t, type FakeStore } from "./_util";
@@ -88,13 +86,14 @@ describe("S7 acceptance", () => {
   });
 
   it("AC-7.7 reconcile and the worker write through the same applySnapshot and applyState", async () => {
-    const rec = readFileSync("app/core/reconcile.server.ts", "utf8");
-    const proc = readFileSync("app/core/processor.server.ts", "utf8");
-    const store = readFileSync("app/core/store.server.ts", "utf8");
-    expect(rec).toMatch(/import \{ applySnapshot \} from "\.\/store\.server"/);
-    expect(proc).toMatch(/import \{ applySnapshot \} from "\.\/store\.server"/);
+    // Layered structure: both services import the one recorder, which calls applyState.
+    const rec = readFileSync("app/services/reconcile.service.server.ts", "utf8");
+    const proc = readFileSync("app/services/delivery-processor.service.server.ts", "utf8");
+    const store = readFileSync("app/services/change-recorder.server.ts", "utf8");
+    expect(rec).toMatch(/import \{ recordSnapshot \} from "\.\/change-recorder\.server"/);
+    expect(proc).toMatch(/import \{ recordSnapshot \} from "\.\/change-recorder\.server"/);
     expect(store).toMatch(/applyState\(/);
-    expect(rec).not.toMatch(/change\.(create|createMany)/);
+    expect(rec).not.toMatch(/insertMany|createMany/);
     // Behavioural twin: the same edit via worker and via reconcile gives the same change fields.
     const s = baseStore();
     await reconcile(db, SHOP, fakeApi(s), { ...noSleep, now: T0 });

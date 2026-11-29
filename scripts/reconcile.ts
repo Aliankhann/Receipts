@@ -3,9 +3,9 @@
 // First run (no checkpoint) is a baseline snapshot that writes no change rows.
 import prisma from "../app/db.server";
 import { unauthenticated } from "../app/shopify.server";
-import { graphqlFromAdmin } from "../app/core/admin.server";
-import { reconcile } from "../app/core/reconcile.server";
-import { enableWal } from "../app/core/sqlite.server";
+import { services } from "../app/container.server";
+import { createShopifyCatalog, graphqlFromAdmin } from "../app/clients/shopify-catalog.server";
+import { enableWal } from "../app/repositories/sqlite.server";
 
 function arg(name: string) {
   const i = process.argv.indexOf(`--${name}`);
@@ -17,7 +17,8 @@ async function main() {
   const shop = arg("shop") ?? process.env.SHOP ?? (await onlyShop());
   const since = arg("since");
   const { admin } = await unauthenticated.admin(shop); // offline session, refreshes expiring tokens
-  const r = await reconcile(prisma, shop, graphqlFromAdmin(admin), since ? { since: new Date(since) } : {});
+  const catalog = createShopifyCatalog(graphqlFromAdmin(admin));
+  const r = await services.reconcile.run(shop, catalog, since ? { since: new Date(since) } : {});
   console.log(
     `[reconcile] run ${r.runId} ${r.status}${r.baseline ? " (baseline)" : ""}: checked ${r.checked}, recovered ${r.recovered}, window ${r.windowFrom?.toISOString() ?? "start"} → ${r.windowTo.toISOString()}${r.error ? `, error: ${r.error}` : ""}`,
   );

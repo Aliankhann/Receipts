@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { PrismaClient } from "@prisma/client";
-import { ingestDelivery, signBody } from "../../app/core/inbox.server";
-import { MAX_ATTEMPTS, drain, processNext } from "../../app/core/processor.server";
+import { type PrismaClient } from "@prisma/client";
+import { ingestDelivery, MAX_ATTEMPTS, drain, processNext } from "../helpers/app";
+import { signBody } from "../../app/http/hmac.server";
 import { freshDb, resetDb } from "../helpers/db";
 import { SECRET, SHOP, deliveryHeaders, deleteBody, productBody, variantBody } from "../helpers/deliveries";
 import { VG, PG, sender, t } from "./_util";

@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { PrismaClient } from "@prisma/client";
+import { type PrismaClient } from "@prisma/client";
 import { applyState } from "../../app/domain/apply-state";
 import { normaliseTags, snapshotsFromDelivery } from "../../app/domain/payload";
-import { applySnapshot } from "../../app/core/store.server";
-import type { Snapshot, StoredState } from "../../app/domain/types";
-import { drain } from "../../app/core/processor.server";
+import { applySnapshot, drain } from "../helpers/app";
+import { type Snapshot, type StoredState } from "../../app/domain/types";
 import { freshDb, resetDb } from "../helpers/db";
 import { SHOP, deleteBody, productBody, variantBody } from "../helpers/deliveries";
 import { PG, VG, sender, t } from "./_util";

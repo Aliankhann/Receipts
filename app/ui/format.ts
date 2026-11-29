@@ -19,6 +19,7 @@ export function shortGid(gid: string): string {
 
 export const FIELD_FILTERS = ["created", "deleted", "title", "status", "tags", "price", "compareAtPrice"] as const;
 export const SOURCE_FILTERS = ["events", "reconcile"] as const;
+export const DELIVERY_STATUSES = ["pending", "applied", "stale", "failed"] as const;
 
 /** Human-readable field names, shared by table and evidence page. */
 export const FIELD_LABELS: Record<string, string> = {

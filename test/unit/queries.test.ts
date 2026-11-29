@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { PrismaClient } from "@prisma/client";
-import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges } from "../../app/core/queries.server";
-import { ingestDelivery } from "../../app/core/inbox.server";
-import { drain } from "../../app/core/processor.server";
+import { type PrismaClient } from "@prisma/client";
+import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, ingestDelivery, drain } from "../helpers/app";
 import { freshDb, resetDb } from "../helpers/db";
 import { SECRET, SHOP, deliveryHeaders, productBody } from "../helpers/deliveries";
 
@@ -66,7 +64,7 @@ describe("paging and deliveries", () => {
     await send("{", "product_fields");
     await drain(db);
     const all = await listDeliveries(db, SHOP, {});
-    expect(all.map((d) => [d.status, d._count.changes])).toEqual([["failed", 0], ["stale", 0], ["applied", 1]]);
+    expect(all.map((d) => [d.status, d.changeCount])).toEqual([["failed", 0], ["stale", 0], ["applied", 1]]);
     const failed = await listDeliveries(db, SHOP, { status: "failed" });
     expect(failed).toHaveLength(1);
     expect(failed[0].lastError).toMatch(/not JSON/);

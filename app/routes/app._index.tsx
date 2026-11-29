@@ -4,29 +4,19 @@ import { useEffect } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import prisma from "../db.server";
-import { getHealth, pageChanges } from "../core/queries.server";
-import { reconcile } from "../core/reconcile.server";
-import { graphqlFromAdmin } from "../core/admin.server";
-import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, adminProductUrl, formatTime, formatValue } from "../core/format";
+import { adminController } from "../container.server";
+import { graphqlFromAdmin } from "../clients/shopify-catalog.server";
+import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, adminProductUrl, formatTime, formatValue } from "../ui/format";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  const url = new URL(request.url);
-  const field = url.searchParams.get("field");
-  const source = url.searchParams.get("source");
-  const before = Number(url.searchParams.get("before")) || null;
-  const [health, page] = await Promise.all([
-    getHealth(prisma, session.shop),
-    pageChanges(prisma, session.shop, { field, source, before }),
-  ]);
-  return { health, changes: page.rows, nextBefore: page.nextBefore, paged: Boolean(before), field, source };
+  return adminController.changesPage(session.shop, new URL(request.url));
 };
 
-// "Run reconcile" button: read-only queries through the same applyState as the worker.
+// "Run reconcile" button: read-only queries through the same recordSnapshot as the worker.
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  return reconcile(prisma, session.shop, graphqlFromAdmin(admin));
+  return adminController.runReconcile(session.shop, graphqlFromAdmin(admin));
 };
 
 export default function Changes() {

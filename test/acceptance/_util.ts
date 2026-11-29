@@ -1,6 +1,5 @@
-import type { PrismaClient } from "@prisma/client";
-import { ingestDelivery } from "../../app/core/inbox.server";
-import type { GraphQL } from "../../app/core/reconcile.server";
+import { type PrismaClient } from "@prisma/client";
+import { ingestDelivery, type GraphQL } from "../helpers/app";
 import { SECRET, deliveryHeaders } from "../helpers/deliveries";
 
 export const PG = "gid://shopify/Product/1001";

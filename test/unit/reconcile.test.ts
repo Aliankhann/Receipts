@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { PrismaClient } from "@prisma/client";
-import { lastCheckpoint, reconcile, type GraphQL } from "../../app/core/reconcile.server";
+import { type PrismaClient } from "@prisma/client";
+import { lastCheckpoint, reconcile, type GraphQL } from "../helpers/app";
 import { freshDb, resetDb } from "../helpers/db";
 import { SHOP } from "../helpers/deliveries";
 

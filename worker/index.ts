@@ -1,32 +1,34 @@
 // npm run worker            → loop forever, applying pending deliveries
 // npm run worker -- --once  → drain the queue and exit
-import { PrismaClient } from "@prisma/client";
-import { processNext } from "../app/core/processor.server";
-import { enableWal } from "../app/core/sqlite.server";
+import prisma from "../app/db.server";
+import { services } from "../app/container.server";
+import { enableWal } from "../app/repositories/sqlite.server";
 
-const db = new PrismaClient();
 const once = process.argv.includes("--once");
+const log = services.logger.child({ process: "worker" });
 let stopping = false;
 process.on("SIGINT", () => (stopping = true));
 process.on("SIGTERM", () => (stopping = true));
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 async function main() {
-  await enableWal(db);
-  console.log(`[worker] started${once ? " (once)" : ""}`);
+  await enableWal(prisma);
+  log.info("worker.started", { once });
   while (!stopping) {
-    const r = await processNext(db);
+    const r = await services.processor.processNext();
     if (r) {
-      console.log(`[worker] delivery ${r.id} → ${r.status}${"changes" in r ? ` (${r.changes} changes)` : ` (${r.error})`}`);
       if (r.status === "retry") await sleep(1000);
       continue;
     }
     if (once) break;
     await sleep(500);
   }
-  await db.$disconnect();
+  log.info("worker.stopped");
+  await prisma.$disconnect();
 }
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 main().catch((e) => {
-  console.error(e);
+  log.error("worker.crashed", { error: String(e?.stack ?? e) });
   process.exit(1);
 });

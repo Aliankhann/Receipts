@@ -2,25 +2,14 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import prisma from "../db.server";
-import { getEvidence } from "../core/queries.server";
-import { fieldsChanged } from "../domain/payload";
-import { FIELD_LABELS, formatTime, formatValue, shortGid } from "../core/format";
+import { adminController } from "../container.server";
+import { FIELD_LABELS, formatTime, formatValue, shortGid } from "../ui/format";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  const evidence = await getEvidence(prisma, session.shop, Number(params.id));
-  if (!evidence) throw new Response("Change not found", { status: 404 });
-  const body = evidence.change.delivery?.rawBody;
-  let pretty = body ?? null;
-  try {
-    if (body) pretty = JSON.stringify(JSON.parse(body), null, 2);
-  } catch {
-    /* show raw */
-  }
-  const fc = body ? fieldsChanged(body) : null;
-  const shopifySays = fc ? [...fc.added.map((p) => `added ${p}`), ...fc.updated.map((p) => `updated ${p}`), ...fc.removed.map((p) => `removed ${p}`)] : [];
-  return { ...evidence, payload: pretty, shopifySays };
+  const page = await adminController.evidencePage(session.shop, params.id);
+  if (!page) throw new Response("Change not found", { status: 404 });
+  return page;
 };
 
 export default function Evidence() {

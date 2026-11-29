@@ -2,17 +2,14 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useSearchParams } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import prisma from "../db.server";
-import { DELIVERY_STATUSES, listDeliveries } from "../core/queries.server";
-import { STATUS_TONE, formatTime } from "../core/format";
+import { adminController } from "../container.server";
+import { DELIVERY_STATUSES, STATUS_TONE, formatTime } from "../ui/format";
 
 // Every Events delivery, including the ones that never became a change row:
 // stale (older than what we held) and failed (with the reason).
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  const status = new URL(request.url).searchParams.get("status");
-  const deliveries = await listDeliveries(prisma, session.shop, { status });
-  return { deliveries, statuses: DELIVERY_STATUSES, status };
+  return adminController.deliveriesPage(session.shop, new URL(request.url));
 };
 
 const EXPLAIN: Record<string, string> = {
@@ -23,7 +20,8 @@ const EXPLAIN: Record<string, string> = {
 };
 
 export default function Deliveries() {
-  const { deliveries, statuses, status } = useLoaderData<typeof loader>();
+  const { deliveries, status } = useLoaderData<typeof loader>();
+  const statuses = DELIVERY_STATUSES;
   const [params] = useSearchParams();
   const href = (s: string | null) => {
     const p = new URLSearchParams(params);
@@ -84,7 +82,7 @@ export default function Deliveries() {
                   <s-table-cell>{formatTime(d.receivedAt)}</s-table-cell>
                   <s-table-cell>{d.attempts}</s-table-cell>
                   <s-table-cell>{d.duplicateCount}</s-table-cell>
-                  <s-table-cell>{d._count.changes}</s-table-cell>
+                  <s-table-cell>{d.changeCount}</s-table-cell>
                   <s-table-cell>{d.lastError ? <s-text color="subdued">{d.lastError}</s-text> : "—"}</s-table-cell>
                 </s-table-row>
               ))}

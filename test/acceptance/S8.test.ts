@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { PrismaClient } from "@prisma/client";
-import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, DELIVERY_STATUSES } from "../../app/core/queries.server";
+import { type PrismaClient } from "@prisma/client";
+import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, reconcile, drain } from "../helpers/app";
+import { DELIVERY_STATUSES, FIELD_FILTERS, SOURCE_FILTERS, formatValue } from "../../app/ui/format";
 import { fieldsChanged } from "../../app/domain/payload";
-import { reconcile } from "../../app/core/reconcile.server";
-import { drain } from "../../app/core/processor.server";
-import { FIELD_FILTERS, SOURCE_FILTERS, formatValue } from "../../app/core/format";
 import { freshDb, resetDb } from "../helpers/db";
 import { SHOP, productBody, variantBody } from "../helpers/deliveries";
 import { VG, PG, baseStore, fakeApi, noSleep, sender, t } from "./_util";
@@ -124,7 +122,7 @@ describe("S8 acceptance", () => {
     expect(await getEvidence(db, OTHER, ch.id)).toBeNull();
     expect(await listChanges(db, OTHER, {})).toEqual([]);
     expect(await getEvidence(db, SHOP, 999999)).toBeNull();
-    expect(evidenceSrc()).toMatch(/if \(!evidence\) throw new Response\("Change not found", \{ status: 404 \}\)/);
+    expect(evidenceSrc()).toMatch(/if \(!page\) throw new Response\("Change not found", \{ status: 404 \}\)/);
   });
 });
 
@@ -279,10 +277,10 @@ describe("S8 additions", () => {
     }
     const failed = await listDeliveries(db, SHOP, { status: "failed" });
     expect(failed[0].lastError).toBeTruthy();
-    expect(failed[0]._count.changes).toBe(0);
-    expect((await listDeliveries(db, SHOP, { status: "stale" }))[0]._count.changes).toBe(0);
+    expect(failed[0].changeCount).toBe(0);
+    expect((await listDeliveries(db, SHOP, { status: "stale" }))[0].changeCount).toBe(0);
     const applied = await listDeliveries(db, SHOP, { status: "applied" });
-    expect(applied.reduce((n, d) => n + d._count.changes, 0)).toBeGreaterThan(0);
+    expect(applied.reduce((n, d) => n + d.changeCount, 0)).toBeGreaterThan(0);
     expect((await listDeliveries(db, SHOP, { status: "applied" })).find((d) => d.webhookId === "e-2")!.duplicateCount).toBe(1);
   });
 

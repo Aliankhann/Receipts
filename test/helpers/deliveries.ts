@@ -1,4 +1,4 @@
-import { signBody } from "../../app/core/inbox.server";
+import { signBody } from "../../app/http/hmac.server";
 
 export const SECRET = "test-secret";
 export const SHOP = "example.myshopify.com";

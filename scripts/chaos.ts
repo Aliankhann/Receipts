@@ -10,9 +10,10 @@
 // through the Admin API when --shop is given and installed, otherwise a
 // simulated Admin API. Read-only either way.
 import { PrismaClient } from "@prisma/client";
-import { signBody } from "../app/core/inbox.server";
-import { drain } from "../app/core/processor.server";
-import { reconcile, type GraphQL } from "../app/core/reconcile.server";
+import { signBody } from "../app/http/hmac.server";
+import { silentLogger } from "../app/http/logger.server";
+import { createServices } from "../app/composition.server";
+import { createShopifyCatalog, type GraphQL } from "../app/clients/shopify-catalog.server";
 
 try {
   process.loadEnvFile(".env");
@@ -29,6 +30,10 @@ const SECRET = process.env.SHOPIFY_API_SECRET ?? "";
 const RUN = Date.now().toString(36);
 const SHOP = `chaos-${RUN}.myshopify.com`;
 const db = new PrismaClient();
+const services = createServices(db, { logger: silentLogger });
+const drain = services.processor.drain;
+const reconcile = (shop: string, gql: GraphQL, opts: { since: Date }) =>
+  services.reconcile.run(shop, createShopifyCatalog(gql), opts);
 
 let n = 0;
 const gid = (kind: "Product" | "ProductVariant") => `gid://shopify/${kind}/9${Date.now() % 1e8}${++n}`;
@@ -96,7 +101,7 @@ async function main() {
     const row = await db.delivery.findUnique({ where: { shop_webhookId: { shop: SHOP, webhookId: id } } });
     if (!row) throw new Error("Probe delivery wasn't stored. Does the app's SHOPIFY_API_SECRET match .env?");
     if (row.status !== "pending") throw new Error("A worker is running. Stop `npm run worker`, then rerun chaos.");
-    await drain(db);
+    await drain();
   }
 
   await scenario("1. Duplicate (5 sends)", async () => {
@@ -104,7 +109,7 @@ async function main() {
     const id = wid("dup");
     const body = productBody(p, "Duplicate Mug", at(10));
     for (let i = 0; i < 5; i++) expect((await send(body, "product_created", id)).status === 200, "non-200 response");
-    await drain(db);
+    await drain();
     const rows = await db.delivery.findMany({ where: { shop: SHOP, webhookId: id } });
     const changes = await db.change.count({ where: { shop: SHOP, gid: p } });
     expect(rows.length === 1, `${rows.length} delivery rows`);
@@ -120,7 +125,7 @@ async function main() {
     const res = await Promise.all(Array.from({ length: 20 }, () => send(body, "product_created", id)));
     const bad = res.filter((r) => r.status !== 200).map((r) => r.status);
     expect(bad.length === 0, `non-200 responses: ${bad.join(",")}`);
-    await drain(db);
+    await drain();
     const rows = await db.delivery.findMany({ where: { shop: SHOP, webhookId: id } });
     const changes = await db.change.count({ where: { shop: SHOP, gid: p } });
     expect(rows.length === 1 && rows[0].duplicateCount === 19, `rows ${rows.length}, dup ${rows[0]?.duplicateCount}`);
@@ -135,7 +140,7 @@ async function main() {
     const older = wid("ooo-old");
     await send(productBody(p, "Newer title", at(20)), "product_fields", newer);
     await send(productBody(p, "Older title", at(10)), "product_fields", older);
-    await drain(db);
+    await drain();
     const state = await db.entityState.findUniqueOrThrow({ where: { shop_gid: { shop: SHOP, gid: p } } });
     const old = await db.delivery.findUniqueOrThrow({ where: { shop_webhookId: { shop: SHOP, webhookId: older } } });
     expect(JSON.parse(state.data).title === "Newer title", `state title ${JSON.parse(state.data).title}`);
@@ -162,13 +167,13 @@ async function main() {
     const p = gid("Product");
     const id = wid("crash");
     await send(productBody(p, "Crash Mug", at(0)), "product_created", id);
-    const first = await drain(db, { beforeCommit: () => { throw new Error("chaos: simulated crash"); } });
+    const first = await drain({ beforeCommit: () => { throw new Error("chaos: simulated crash"); } });
     const afterCrash = await db.change.count({ where: { shop: SHOP, gid: p } });
     const row = await db.delivery.findUniqueOrThrow({ where: { shop_webhookId: { shop: SHOP, webhookId: id } } });
     expect(first[0]?.status === "retry", `first attempt ${first[0]?.status}`);
     expect(afterCrash === 0, `${afterCrash} partial changes after crash`);
     expect(row.status === "pending" && row.attempts === 1, `row ${row.status}/${row.attempts}`);
-    await drain(db);
+    await drain();
     const afterRetry = await db.change.count({ where: { shop: SHOP, gid: p } });
     expect(afterRetry === 1, `${afterRetry} changes after retry`);
     return "0 changes after crash, row still pending; retry wrote 1";
@@ -200,7 +205,7 @@ async function missedDelivery(): Promise<string> {
   if (realShop) {
     // Real store: pick a product we hold, pretend we missed its last title edit.
     const { unauthenticated } = await import("../app/shopify.server");
-    const { graphqlFromAdmin } = await import("../app/core/admin.server");
+    const { graphqlFromAdmin } = await import("../app/clients/shopify-catalog.server");
     const { admin } = await unauthenticated.admin(realShop);
     const gql = graphqlFromAdmin(admin);
     const row = await db.entityState.findFirst({
@@ -214,7 +219,7 @@ async function missedDelivery(): Promise<string> {
   // Simulated store: one product whose title changed while we weren't listening.
   const p = gid("Product");
   await send(productBody(p, "Before title", at(0)), "product_created", wid("miss"));
-  await drain(db);
+  await drain();
   const updatedAt = new Date();
   const fake: GraphQL = async (query) =>
     query.includes("productVariants")
@@ -236,8 +241,8 @@ async function runMissed(shop: string, productGid: string, updatedAt: Date, gql:
   const want = new Date(updatedAt.getTime() - 1000);
   const since = cp && cp.windowTo < want ? cp.windowTo : want;
   const before = await db.change.count({ where: { shop, gid: productGid, field: "title", source: "reconcile" } });
-  const a = await reconcile(db, shop, gql, { since });
-  const b = await reconcile(db, shop, gql, { since });
+  const a = await reconcile(shop, gql, { since });
+  const b = await reconcile(shop, gql, { since });
   expect(a.status === "succeeded" && b.status === "succeeded", `runs ${a.status}/${b.status}: ${a.error ?? b.error ?? ""}`);
   const after = await db.change.count({ where: { shop, gid: productGid, field: "title", source: "reconcile" } });
   expect(after - before === 1, `${after - before} recovered title changes`);

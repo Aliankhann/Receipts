@@ -53,3 +53,26 @@ export interface ApplyResult {
   /** New state to store, or null to leave stored state untouched. */
   next: StoredState | null;
 }
+
+export type ChangeSource = "events" | "reconcile";
+export type DeliveryStatus = "pending" | "applied" | "stale" | "failed";
+
+/** A delivery that passed verification, ready to store. Produced by the webhook middleware. */
+export interface IncomingDelivery {
+  shop: string;
+  webhookId: string;
+  handle: string;
+  action: string | null;
+  topic: string | null;
+  triggeredAt: string | null;
+  rawBody: string;
+}
+
+/** Where a change came from: the evidence behind a row. */
+export interface Provenance {
+  source: ChangeSource;
+  deliveryId?: number;
+  reconcileRunId?: number;
+  baseline?: boolean;
+  now?: Date;
+}
