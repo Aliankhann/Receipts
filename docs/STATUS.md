@@ -7,7 +7,7 @@ Lead updates this after every step. The plan is `docs/private/PLAN.md` (local on
 Chaos against the real store: 6/6 twice.
 **Waiting on you:** click-through (HUMAN_TODO step 5), Gate A/B quiz, missed-delivery demo by hand, recheck of drafts, release.
 
-## Progress: 78% (last milestone reported: 70%)
+## Progress: 81% (last milestone reported: 80%)
 
 Each step is weighted by the plan's hour estimate (25.75 h in total). Credit = weight × the share of
 that step that is done. The lead reports every time progress crosses a 10% line.
@@ -27,10 +27,10 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S9 | 2.5 | 100% (6/6 twice with `--shop`) | 2.5 |
 | Gate B | 1 | 50% (chaos on store done; left: your recheck of DECISIONS.md, explain each protection) | 0.5 |
 | S10 | 2.5 | 20% (paging, links, deliveries page done ahead; left: your ranked list) | 0.5 |
-| S11 | 1.5 | 55% (fresh clone passes, QA claim audit, CI guard, `doctor`; left: store install from README) | 0.83 |
-| S12 | 2 | 40% (demo script, How AI was used drafted; left: surprise, recording, GIF, tag) | 0.8 |
+| S11 | 1.5 | 85% (QA PASS on fresh clone, secrets, read-only, README claims: `docs/qa/S11.md`; left: screenshots, your fresh install) | 1.28 |
+| S12 | 2 | 50% (README rewritten simple, no AI section; left: screenshots, recording, tag) | 1 |
 | Gate C | 0.5 | 0% | 0 |
-| **Total** | **25.75** | | **20.08 → 78%** |
+| **Total** | **25.75** | | **20.73 → 81%** |
 
 ## Checklist
 
@@ -41,7 +41,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S2 Scope and acceptance criteria | ✅ · ⏳ you | `docs/spec/acceptance.md` (AC-3.1 to AC-9.4), `test/fixtures/products.csv` (50 products, 66 variants). Left: cut what you don't want, import the CSV |
 | S3 Spike: real deliveries | ✅ | `docs/learn/spike-report.md`, `test/fixtures/events/` (4 handles, store name scrubbed), `docs/learn/findings.md` all questions answered (Q9 untested) |
 | S4 Contracts and CI | ✅ | Prisma models + migration, payload types, `test`/`typecheck`/`lint`, `.github/workflows/ci.yml`. CI green on GitHub (typecheck, lint, tests, build, read-only + scope guards) |
-| S5 Core logic: applyState | ✅ | `app/core/apply-state.server.ts`, 15 unit tests + QA acceptance and break tests (`docs/qa/S5-S8.md`: PASS; 2 bugs found and fixed) |
+| S5 Core logic: applyState | ✅ | `app/domain/apply-state.ts`, 15 unit tests + QA acceptance and break tests (`docs/qa/S5-S8.md`: PASS; 2 bugs found and fixed) |
 | S6 Ingest, worker and baseline | ✅ | baseline run 1: checked 116; real price edit → delivery 1 applied, 1 price row |
 | **Gate A** | 🟡 you | price edit → 1 row ✅, tests ✅; left: replay check, quiz |
 | S7 Reconciliation | ✅ | baseline against the store; chaos #6 recovered exactly 1 change over 2 runs (real Admin API) |
@@ -49,8 +49,8 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S9 Failure suite | ✅ | `npm run chaos -- --shop receipts-dev.myshopify.com` 6/6 twice, logged in `docs/qa/chaos-runs.md` |
 | **Gate B** | 🟡 you | chaos on store ✅ twice; left: explain each protection, recheck `docs/DECISIONS.md` |
 | S10 Polish | ⬜ | waits for your ranked list from the click-through |
-| S11 Release check | 🟡 | README drafted from verified claims. Left: fresh-clone install, QA pass, final secrets search |
-| S12 README, demo and tag | 🟡 | `docs/demo-script.md` drafted. Left: your "How AI was used", recording, GIF, `v0.1` tag |
+| S11 Release check | 🟡 | QA PASS (`docs/qa/S11.md`): fresh clone installs, 162 tests, typecheck/lint/build clean, no secrets in history, read-only. Left: `docs/images/*.png`, your install from the README |
+| S12 README, demo and tag | 🟡 | README is what it is + how to use + 2 screenshots (your call: no "How AI was used"). Left: screenshots, recording, `v0.1` tag |
 | **Gate C** | ⏳ you | |
 
 ## Last verified run (local Mac, 2026-11-29)
@@ -82,3 +82,5 @@ npm run chaos -- --shop receipts-dev.myshopify.com → 6/6 passed (run 1), 6/6 p
 - Spike edits were made with `shopify store execute --allow-mutations` under the CLI's own store auth
   (`write_products`), never through the app. The app's only scope is still `read_products`. The mutations
   lived in a scratch script outside the repo, so `app/`, `worker/` and `scripts/` have no mutations.
+- `shopify app dev` must start before `npm run worker`: a running worker locks SQLite and `prisma migrate deploy`
+  fails ("database is locked"). Documented in README and HUMAN_TODO rather than changed in code.

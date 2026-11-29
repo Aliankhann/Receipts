@@ -5,6 +5,8 @@ recording. Tick boxes as you go and paste the outputs marked **📋** back to th
 
 ## Morning notes (2026-11-29)
 
+- Start `shopify app dev` first and wait for it to be ready, then `npm run worker`. With the worker running, `shopify app dev` fails at `prisma migrate deploy` with "database is locked".
+
 - Run `sudo pmset -a disablesleep 0` to let the Mac sleep again.
 - The app secret was printed in the chat when `shopify app env pull` ran. It's a dev app; rotate it in the
   Dev Dashboard if you like, then run `shopify app env pull` again.
@@ -99,11 +101,12 @@ git add docs/qa/chaos-runs.md && git commit -m "Chaos against my store" && git p
 
 ## 7. Recheck the drafts (20 min)
 
-- [ ] `docs/DECISIONS.md` and README → **How AI was used** are drafted. Recheck them and put them in your own words
-      (you'll be asked about them). Add **What surprised me** from `docs/learn/spike-report.md`.
+- [ ] `docs/DECISIONS.md` is drafted. Recheck it and put it in your own words (you'll be asked about it).
+      The README has no "How AI was used" or "What surprised me" section (your call, 2026-11-29); surprises are in `docs/learn/findings.md`.
 
 ## 8. Release: S11 + S12 (1 h)
 
 - [ ] Fresh install from the README only: new folder, follow "Run it" step by step. **📋 Paste** anything that didn't work.
+- [ ] While recording, save two screenshots: `docs/images/changes.png` (Changes page) and `docs/images/evidence.png` (one change's evidence page). The README already links them.
 - [ ] Rehearse `docs/demo-script.md` twice, record 2 minutes, and cut a 20–30 s GIF to `docs/demo.gif`.
 - [ ] Read the full diff on GitHub (the repo is **public**), then approve: merge to `main` and push the `v0.1` tag.
