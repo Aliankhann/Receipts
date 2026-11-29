@@ -3,7 +3,12 @@
 export function formatTime(d: Date | string | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
-  return date.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+  if (Number.isNaN(date.getTime())) return "—";
+  // UTC and labelled, so server render and browser agree and nobody guesses the zone.
+  const text = date.toLocaleString("en-US", {
+    timeZone: "UTC", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
+  });
+  return `${text} UTC`;
 }
 
 export function formatValue(field: string, v: string | null): string {
@@ -43,3 +48,5 @@ export const STATUS_TONE: Record<string, "success" | "caution" | "critical" | "i
   failed: "critical",
   pending: "info",
 };
+
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

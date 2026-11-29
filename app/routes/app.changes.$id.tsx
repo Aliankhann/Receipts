@@ -3,7 +3,7 @@ import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { adminController } from "../container.server";
-import { FIELD_LABELS, formatTime, formatValue, shortGid } from "../ui/format";
+import { FIELD_LABELS, cap, formatTime, shortGid } from "../ui/format";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -13,7 +13,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 };
 
 export default function Evidence() {
-  const { change: c, history, payload, shopifySays } = useLoaderData<typeof loader>();
+  const { change: c, view, history, payload, shopifySays } = useLoaderData<typeof loader>();
   const d = c.delivery;
   const run = c.reconcileRun;
   const rows: Array<[string, string]> = d
@@ -27,7 +27,7 @@ export default function Evidence() {
         ["Applied at", formatTime(d.processedAt)],
         ["Attempts", String(d.attempts)],
         ["Duplicates dropped", String(d.duplicateCount)],
-        ["Status", d.status],
+        ["Status", cap(d.status)],
       ]
     : run
       ? [
@@ -36,12 +36,12 @@ export default function Evidence() {
           ["Window", `${run.windowFrom ? formatTime(run.windowFrom) : "start"} → ${formatTime(run.windowTo)}`],
           ["Items checked", String(run.checked)],
           ["Changes recovered", String(run.recovered)],
-          ["Status", run.status],
+          ["Status", cap(run.status)],
         ]
       : [["Source", c.source]];
 
   return (
-    <s-page heading={`${FIELD_LABELS[c.field] ?? c.field}: ${c.productTitle ?? "Untitled product"}`}>
+    <s-page heading={`${view.label}: ${c.productTitle ?? "Untitled product"}`}>
       <s-link slot="breadcrumb-actions" href="/app">Changes</s-link>
 
       <s-section heading="What changed">
@@ -51,11 +51,18 @@ export default function Evidence() {
               ? `Product created as "${c.newValue}".`
               : c.field === "deleted"
                 ? `Product "${c.oldValue ?? c.productTitle}" was deleted.`
-                : `${formatValue(c.field, c.oldValue)} → ${formatValue(c.field, c.newValue)}`}
+                : view.label === "Variant added"
+                  ? `A new variant was added at ${view.after}.`
+                  : `${view.before} → ${view.after}`}
           </s-text>
           <s-text color="subdued">
-            {shortGid(c.gid)} · observed {formatTime(c.observedAt)}
+            {view.variant ? `${view.variant} · ` : ""}{shortGid(c.gid)} · observed {formatTime(c.observedAt)}
           </s-text>
+          {c.field === "tags" && (
+            <s-text color="subdued">
+              Full lists: {c.oldValue || "(no tags)"} → {c.newValue || "(no tags)"}
+            </s-text>
+          )}
         </s-stack>
       </s-section>
 
@@ -98,7 +105,7 @@ export default function Evidence() {
       {payload && (
         <s-section heading="Stored payload">
           <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-            <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+            <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-all", maxHeight: 400, overflow: "auto" }}>
               <code>{payload}</code>
             </pre>
           </s-box>

@@ -1,5 +1,6 @@
 import { DELIVERY_STATUSES, FIELD_FILTERS, SOURCE_FILTERS } from "../ui/format";
-import type { ChangeRepository, DeliveryRepository, ReconcileRunRepository } from "../repositories/index.server";
+import { presentChanges, type ChangeRow } from "../ui/present";
+import type { ChangeRepository, DeliveryRepository, EntityStateRepository, ReconcileRunRepository } from "../repositories/index.server";
 
 /** Read side for the admin pages. Validates filters so repositories only ever see known values. */
 
@@ -25,9 +26,10 @@ const cursor = (v: number | null | undefined) => (v && Number.isSafeInteger(v) &
 export function createChangesService(deps: {
   deliveries: DeliveryRepository;
   changes: ChangeRepository;
+  states: EntityStateRepository;
   runs: ReconcileRunRepository;
 }) {
-  const { deliveries, changes, runs } = deps;
+  const { deliveries, changes, states, runs } = deps;
 
   const list = (shop: string, q: ChangeQuery & { take?: number }) =>
     changes.list(shop, {
@@ -36,6 +38,12 @@ export function createChangesService(deps: {
       before: cursor(q.before),
       take: q.take ?? 100,
     });
+
+  /** Wording and grouping for a page of rows (stored rows stay as they are). */
+  const present = async (shop: string, rows: ChangeRow[]) => {
+    const gids = [...new Set(rows.filter((r) => r.gid.includes("/ProductVariant/")).map((r) => r.productGid))];
+    return presentChanges(rows, await states.variantCounts(shop, gids));
+  };
 
   return {
     async health(shop: string): Promise<Health> {
@@ -67,11 +75,14 @@ export function createChangesService(deps: {
       return { rows: page, nextBefore: more ? page[page.length - 1].id : null };
     },
 
+    present,
+
     async evidence(shop: string, id: number) {
       if (!Number.isSafeInteger(id) || id < 1) return null;
       const change = await changes.findWithEvidence(shop, id);
       if (!change) return null;
-      return { change, history: await changes.historyFor(shop, change.gid, id, 10) };
+      const [view] = await present(shop, [change]);
+      return { change, view, history: await changes.historyFor(shop, change.gid, id, 10) };
     },
 
     deliveries(shop: string, q: { status?: string | null; take?: number }) {

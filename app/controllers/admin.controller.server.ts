@@ -16,7 +16,7 @@ export function createAdminController(services: Pick<Services, "changes" | "reco
         services.changes.health(shop),
         services.changes.page(shop, { field, source, before }),
       ]);
-      return { health, changes: page.rows, nextBefore: page.nextBefore, paged: Boolean(before), field, source };
+      return { health, changes: await services.changes.present(shop, page.rows), nextBefore: page.nextBefore, paged: Boolean(before), field, source };
     },
 
     /** Null means 404. */

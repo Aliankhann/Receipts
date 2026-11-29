@@ -3,7 +3,7 @@ import { useLoaderData, useSearchParams } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { adminController } from "../container.server";
-import { DELIVERY_STATUSES, STATUS_TONE, formatTime } from "../ui/format";
+import { DELIVERY_STATUSES, STATUS_TONE, cap, formatTime } from "../ui/format";
 
 // Every Events delivery, including the ones that never became a change row:
 // stale (older than what we held) and failed (with the reason).
@@ -93,7 +93,5 @@ export default function Deliveries() {
     </s-page>
   );
 }
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const headers: HeadersFunction = (headersArgs) => boundary.headers(headersArgs);

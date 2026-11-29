@@ -6,7 +6,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { adminController } from "../container.server";
 import { graphqlFromAdmin } from "../clients/shopify-catalog.server";
-import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, adminProductUrl, formatTime, formatValue } from "../ui/format";
+import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, adminProductUrl, formatTime } from "../ui/format";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -141,16 +141,26 @@ export default function Changes() {
                   <s-table-cell>
                     <s-stack gap="small-300">
                       <s-link href={`/app/changes/${c.id}`}>{c.productTitle ?? "Untitled product"}</s-link>
-                      {c.field !== "deleted" && (
+                      {c.variant && <s-text color="subdued">{c.variant}</s-text>}
+                      {c.label !== "Product deleted" && (
                         <s-link href={adminProductUrl(c.productGid)} target="_top">
                           <s-text color="subdued">Open in admin</s-text>
                         </s-link>
                       )}
                     </s-stack>
                   </s-table-cell>
-                  <s-table-cell>{FIELD_LABELS[c.field] ?? c.field}</s-table-cell>
-                  <s-table-cell>{c.field === "created" ? "—" : formatValue(c.field, c.oldValue)}</s-table-cell>
-                  <s-table-cell>{c.field === "deleted" ? "—" : formatValue(c.field, c.newValue)}</s-table-cell>
+                  <s-table-cell>{c.label}</s-table-cell>
+                  <s-table-cell>{c.before}</s-table-cell>
+                  <s-table-cell>
+                    {c.note ? (
+                      <s-stack gap="small-300">
+                        <s-text>{c.after}</s-text>
+                        <s-text color="subdued">{c.note}</s-text>
+                      </s-stack>
+                    ) : (
+                      c.after
+                    )}
+                  </s-table-cell>
                   <s-table-cell>{formatTime(c.observedAt)}</s-table-cell>
                   <s-table-cell>
                     <s-badge tone={c.source === "events" ? "info" : "caution"}>{sourceLabel(c.source)}</s-badge>
