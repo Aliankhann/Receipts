@@ -51,7 +51,7 @@ shopify app dev        # terminal 1: pick your dev store, approve install, press
 npm run worker         # terminal 2
 ```
 - [x] Note the app URL `shopify app dev` prints (it changes on every restart).
-- [x] ~~Click **Take baseline**~~ Done from the CLI: run 1, checked 116 (50 products, 66 variants).
+- [x] ~~Click **Start tracking** (was Take baseline)~~ Done from the CLI: run 1, checked 116 (50 products, 66 variants).
 
 ## 4. Spike edits: S3 (20 min) ✅ done by the lead via `shopify store execute`
 
@@ -74,9 +74,9 @@ git add docs/learn/spike-report.md test/fixtures/events && git commit -m "Spike 
 
 ## 5. Click-through: S8 + S10 input (15 min)
 
-- [ ] Changes page: each edit from step 4 appears with the right before/after and an **Events** badge.
-- [ ] Click a row → evidence page (delivery id, fields_changed, payload).
-- [ ] **Deliveries** page: anything stale or failed, with a reason?
+- [ ] Changes page: each edit from step 4 appears with the right before/after and a **Live update** badge.
+- [ ] Click a row → evidence page (What changed, How we know, Technical details).
+- [ ] **Updates from Shopify** page: anything "Skipped (older)" or "Couldn't process", with a reason?
 - [ ] "Open in admin" link and "Older changes" paging work.
 
 **📋 Paste:** one ranked list of everything that looks wrong or ugly.
@@ -97,7 +97,7 @@ git add docs/qa/chaos-runs.md && git commit -m "Chaos against my store" && git p
 - [ ] (Optional, for AC-6.9 "in admin") change one price by hand in admin and check the Changes page shows exactly one row.
 - [ ] Gate quiz: ask the lead for the five questions. Explain the flow aloud once.
 - [ ] Missed-delivery demo by hand: stop `shopify app dev` and the worker, edit a title in admin,
-      start both again, click **Run reconcile**. The change should appear once with a **Reconcile** badge.
+      start both again, click **Check store now**. The change should appear once with a **Store check** badge.
 
 ## 7. Recheck the drafts (20 min)
 

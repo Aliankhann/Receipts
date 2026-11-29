@@ -7,7 +7,7 @@ Lead updates this after every step. The plan is `docs/private/PLAN.md` (local on
 Chaos against the real store: 6/6 twice.
 **Waiting on you:** click-through (HUMAN_TODO step 5), Gate A/B quiz, missed-delivery demo by hand, recheck of drafts, release.
 
-## Progress: 87% (last milestone reported: 80%)
+## Progress: 88% (last milestone reported: 80%)
 
 Each step is weighted by the plan's hour estimate (25.75 h in total). Credit = weight × the share of
 that step that is done. The lead reports every time progress crosses a 10% line.
@@ -26,11 +26,11 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S8 | 3 | 85% (deliveries page, paging, admin links, QA PASS; left: click-through) | 2.55 |
 | S9 | 2.5 | 100% (6/6 twice with `--shop`) | 2.5 |
 | Gate B | 1 | 50% (chaos on store done; left: your recheck of DECISIONS.md, explain each protection) | 0.5 |
-| S10 | 2.5 | 85% (2 rounds, checked by local screenshots: deleted-row fix, no id fragments, tag diff, short times, calm badges, big health numbers, friendly delivery names; left: your look in admin, variant-title decision) | 2.13 |
+| S10 | 2.5 | 90% (UI polish, variant names live, plain merchant wording; checked in local screenshots; QA PASS on AC-8.x; left: your look in admin) | 2.25 |
 | S11 | 1.5 | 85% (QA PASS on fresh clone, secrets, read-only, README claims: `docs/qa/S11.md`; left: screenshots, your fresh install) | 1.28 |
-| S12 | 2 | 50% (README rewritten simple, no AI section; left: screenshots, recording, tag) | 1 |
+| S12 | 2 | 55% (README + demo script in merchant wording; left: screenshots, recording, tag) | 1.1 |
 | Gate C | 0.5 | 0% | 0 |
-| **Total** | **25.75** | | **22.36 → 87%** |
+| **Total** | **25.75** | | **22.58 → 88%** |
 
 ## Checklist
 
@@ -48,7 +48,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S8 Changes page and evidence | ✅ local · ⏳ store | `app/routes/app._index.tsx`, `app/routes/app.changes.$id.tsx`, query tests. Left: click through in admin, list what looks wrong |
 | S9 Failure suite | ✅ | `npm run chaos -- --shop receipts-dev.myshopify.com` 6/6 twice, logged in `docs/qa/chaos-runs.md` |
 | **Gate B** | 🟡 you | chaos on store ✅ twice; left: explain each protection, recheck `docs/DECISIONS.md` |
-| S10 Polish | 🟡 | `app/ui/present.ts`, 173 tests, `docs/learn/S10.md`. Pages rendered locally with real data and screenshotted (headless Chrome, `.preview/`, not committed); admin frame and title-bar button still need your look |
+| S10 Polish | 🟡 | plain wording (Start tracking, Check store now, Live update / Store check, Updates from Shopify, How we know + Technical details), variant names (`Change.variantTitle`, live-tested: 2 L 34→35), 184 tests, QA PASS (`docs/qa/S5-S8.md`). Left: your look in the admin |
 | S11 Release check | 🟡 | QA PASS (`docs/qa/S11.md`): fresh clone installs, 162 tests, typecheck/lint/build clean, no secrets in history, read-only. Left: `docs/images/*.png`, your install from the README |
 | S12 README, demo and tag | 🟡 | README is what it is + how to use + 2 screenshots (your call: no "How AI was used"). Left: screenshots, recording, `v0.1` tag |
 | **Gate C** | ⏳ you | |

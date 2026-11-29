@@ -6,7 +6,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { adminController } from "../container.server";
 import { graphqlFromAdmin } from "../clients/shopify-catalog.server";
-import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, adminProductUrl, formatTime } from "../ui/format";
+import { FIELD_FILTERS, FIELD_LABELS, SOURCE_FILTERS, adminProductUrl, formatTime, sourceLabel } from "../ui/format";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -32,9 +32,10 @@ export default function Changes() {
   useEffect(() => {
     const r = fetcher.data;
     if (!r) return;
-    if (r.status === "failed") shopify.toast.show(`Reconcile failed: ${r.error}`, { isError: true });
-    else if (r.baseline) shopify.toast.show(`Baseline taken: ${r.checked} items stored`);
-    else shopify.toast.show(`Reconcile checked ${r.checked}, recovered ${r.recovered}`);
+    if (r.status === "failed") shopify.toast.show(`Store check failed: ${r.error}`, { isError: true });
+    else if (r.baseline) shopify.toast.show(`Tracking started: ${r.checked} products and variants saved`);
+    else if (r.recovered === 0) shopify.toast.show("Store checked: nothing missed");
+    else shopify.toast.show(`Store checked: found ${r.recovered} ${r.recovered === 1 ? "change" : "changes"} we'd missed`);
   }, [fetcher.data, shopify]);
 
   const filterHref = (key: "field" | "source" | "before", value: string | null) => {
@@ -48,12 +49,12 @@ export default function Changes() {
 
   const last = health.lastReconcile;
   const stats: Array<[string, string | number, string, string | null]> = [
-    ["Deliveries", health.deliveries, "Events deliveries received and verified", "/app/deliveries"],
-    ["Duplicates dropped", health.duplicatesDropped, "Repeat deliveries of the same delivery ID", "/app/deliveries"],
-    ["Stale skipped", health.stale, "Deliveries older than the state we already had", "/app/deliveries?status=stale"],
-    ["Failed", health.failed, "Deliveries we couldn't apply; reconcile covers them", "/app/deliveries?status=failed"],
-    ["Recovered", health.recovered, "Changes found by reconcile that Events didn't give us", "/app?source=reconcile"],
-    ["Last reconcile", last ? `${formatTime(last.at)}${last.status === "failed" ? " (failed)" : ""}` : "Never", "When the store was last checked directly", null],
+    ["Updates received", health.deliveries, "Updates Shopify sent us that we checked", "/app/deliveries"],
+    ["Repeats ignored", health.duplicatesDropped, "Copies of an update we already had", "/app/deliveries"],
+    ["Out-of-date updates skipped", health.stale, "Updates older than what we already show", "/app/deliveries?status=stale"],
+    ["Couldn't process", health.failed, "Updates we couldn't read. The store check covers them", "/app/deliveries?status=failed"],
+    ["Caught by store check", health.recovered, "Changes we only found by comparing your store", "/app?source=reconcile"],
+    ["Last store check", last ? `${formatTime(last.at)}${last.status === "failed" ? " (failed)" : ""}` : "Never", "When we last compared your whole store with our records", null],
   ];
 
   return (
@@ -63,17 +64,16 @@ export default function Changes() {
         onClick={() => fetcher.submit({}, { method: "POST" })}
         {...(reconciling ? { loading: true } : {})}
       >
-        {last ? "Run reconcile" : "Take baseline"}
+        {last ? "Check store now" : "Start tracking"}
       </s-button>
 
       {!last && (
-        <s-banner tone="info" heading="Take a baseline first">
-          Receipts needs to know your catalog as it is now, so later edits have a &quot;before&quot;.
-          Take a baseline once. It reads your products and writes no change rows.
+        <s-banner tone="info" heading="Start tracking your catalog">
+          We&apos;ll save how your products look right now. From then on, every change shows up here.
         </s-banner>
       )}
 
-      <s-section heading="Health">
+      <s-section heading="At a glance">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(140px, 1fr))" gap="base">
           {stats.map(([label, value, help, href]) => (
             <s-box key={label} padding="base" borderWidth="base" borderRadius="base">
@@ -87,7 +87,7 @@ export default function Changes() {
         </s-grid>
         {health.pending > 0 && (
           <s-paragraph>
-            <s-text color="subdued">{health.pending} deliveries waiting for the worker. Is `npm run worker` running?</s-text>
+            <s-text color="subdued">{health.pending} {health.pending === 1 ? "update is" : "updates are"} waiting to be processed.</s-text>
           </s-paragraph>
         )}
       </s-section>
@@ -134,7 +134,7 @@ export default function Changes() {
               <s-table-header>Field</s-table-header>
               <s-table-header>Before</s-table-header>
               <s-table-header>After</s-table-header>
-              <s-table-header>Observed</s-table-header>
+              <s-table-header>Noticed</s-table-header>
               <s-table-header>Source</s-table-header>
             </s-table-header-row>
             <s-table-body>
@@ -183,10 +183,6 @@ export default function Changes() {
       </s-section>
     </s-page>
   );
-}
-
-function sourceLabel(s: string) {
-  return s === "events" ? "Events" : "Reconcile";
 }
 
 export const headers: HeadersFunction = (headersArgs) => boundary.headers(headersArgs);

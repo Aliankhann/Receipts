@@ -30,7 +30,7 @@ describe("S8 acceptance", () => {
     expect(await getHealth(db, SHOP)).toEqual({ deliveries: 0, duplicatesDropped: 0, stale: 0, failed: 0, pending: 0, recovered: 0, lastReconcile: null });
     // UI wiring (route needs Shopify auth, so checked in source): all six tiles and the "Never" fallback.
     const src = indexSrc();
-    for (const label of ["Deliveries", "Duplicates dropped", "Stale skipped", "Failed", "Recovered", "Last reconcile"]) expect(src).toContain(`"${label}"`);
+    for (const label of ["Updates received", "Repeats ignored", "Out-of-date updates skipped", "Couldn't process", "Caught by store check", "Last store check"]) expect(src).toContain(`"${label}"`);
     expect(src).toContain('"Never"');
     // populated
     await seedEvents();
@@ -58,7 +58,7 @@ describe("S8 acceptance", () => {
     expect(rows[0].observedAt).toBeInstanceOf(Date);
     expect(rows.map((r) => r.field)).toEqual(["price", "title", "created"]);
     const src = indexSrc();
-    for (const col of ["Product", "Field", "Before", "After", "Observed", "Source"]) expect(src).toContain(`>${col}<`);
+    for (const col of ["Product", "Field", "Before", "After", "Noticed", "Source"]) expect(src).toContain(`>${col}<`);
     expect(formatValue("price", "1.00")).toBe("$1.00");
   });
 
@@ -123,6 +123,24 @@ describe("S8 acceptance", () => {
     expect(await listChanges(db, OTHER, {})).toEqual([]);
     expect(await getEvidence(db, SHOP, 999999)).toBeNull();
     expect(evidenceSrc()).toMatch(/if \(!page\) throw new Response\("Change not found", \{ status: 404 \}\)/);
+  });
+});
+
+describe("S8 wording pass", () => {
+  it("AC-8.5 technical evidence labels and the stored payload stay inside the collapsed Technical details section", () => {
+    const src = evidenceSrc();
+    const start = src.indexOf("<details>");
+    const end = src.indexOf("</details>");
+    expect(start).toBeGreaterThan(-1);
+    expect(src.slice(start, end)).toContain("Technical details");
+    const inside = src.slice(start, end);
+    for (const t of ["rows.map", "Stored payload", "{payload}"]) expect(inside).toContain(t);
+  });
+
+  it("AC-8.1 all six health tiles are rendered from one list, each with a value and help line", () => {
+    const src = indexSrc();
+    expect(src).toMatch(/stats\.map\(\(\[label, value, help, href\]\)/);
+    expect(src.match(/^\s+\["[^"]+", (health\.\w+|last \?)/gm)).toHaveLength(6);
   });
 });
 

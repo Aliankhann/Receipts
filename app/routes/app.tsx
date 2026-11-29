@@ -19,7 +19,7 @@ export default function App() {
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
         <s-link href="/app">Changes</s-link>
-        <s-link href="/app/deliveries">Deliveries</s-link>
+        <s-link href="/app/deliveries">Updates from Shopify</s-link>
       </s-app-nav>
       <Outlet />
     </AppProvider>

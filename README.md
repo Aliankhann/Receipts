@@ -2,8 +2,8 @@
 
 Receipts is a read-only Shopify app that keeps a change log of your product catalog. It records
 product created, product deleted, title, status, tags, and variant price or compare-at price changes.
-Every row shows its evidence: the Shopify Events delivery it came from, or the reconcile run that
-found it. A reconcile run also recovers changes that a delivery missed.
+Every row shows its evidence: the Shopify update it came from (**Live update**), or the store check
+that found it (**Store check**). A store check also finds changes that a live update missed.
 
 It uses one scope, `read_products`. It never writes to the store. It is built on Shopify
 [Next Gen Events](https://shopify.dev/docs/apps/build/events).
@@ -36,25 +36,28 @@ app, stop the worker first.
 so the project points at your own app. On a fresh clone, `npm run doctor` will show some
 failures. Each one names the next step.
 
-Then, in your store admin:
+Then, in your store admin, open the Receipts app:
 
-1. Open the Receipts app and click **Take baseline**. This stores the current state and writes no change rows.
-2. Change a product's price, title, status or tags. The change appears in a few seconds, with a source badge.
-3. Open the **Changes** page. Click a row to see its evidence: delivery id, subscription, attempts,
-   duplicates dropped, Shopify's `fields_changed`, and the stored payload.
-4. Open **Deliveries** to see every delivery, including stale and failed ones that never became a change row, with the reason.
-5. Click **Run reconcile** to read the store for changes since the last run. Changes it finds show the Reconcile source.
+1. On the **Changes** page, click **Start tracking**. The app saves how your products look now. It writes no change rows.
+2. Change a product's price, title, status or tags. The change appears in a few seconds. Its **Source** says **Live update**.
+3. Click a row to open its evidence page. It has **What changed**, **How we know**, and **Technical details**
+   (collapsed: delivery id, subscription, attempts, repeats ignored, and the stored payload).
+4. Open **Updates from Shopify** to see every update Shopify sent. Each one is marked **Recorded**, **Waiting**,
+   **Skipped (older)** or **Couldn't process**, with a short note.
+5. Click **Check store now**. The app compares your store with its records. Changes it finds show **Store check** as the source.
 
 Demo data: `test/fixtures/products.csv` holds 50 fake products for Admin → Products → Import.
 
 ## How it works
+
+The app calls a reconcile run a **store check**. The command is still `npm run reconcile`.
 
 Shopify sends a delivery to `POST /events/products`. The app checks the HMAC signature on the raw body
 first. A bad signature gets a 401 and nothing is stored. A good delivery is saved, keyed on its
 `shopify-webhook-id`, so a repeat only raises a duplicate count. The app then answers 200 right away.
 The worker takes the oldest pending delivery and applies it in one database transaction. That writes
 the change rows and the new state, and marks the delivery done. An older `updatedAt` counts as stale,
-and a deleted product stays deleted. Reconcile feeds Admin API results through the same apply step,
+and a deleted product stays deleted. A store check feeds Admin API results through the same apply step,
 so both paths give the same answer. The rules live in [`app/domain/apply-state.ts`](app/domain/apply-state.ts).
 More detail is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/learn/`](docs/learn).
 
@@ -84,13 +87,13 @@ The Events body shape and the delete payload were checked against live deliverie
 
 ## Known limits
 
-- **Fast edits can merge.** Events runs the product query when it sends the delivery. If a price goes 10 → 12 → 15 quickly, the log may show only 10 → 15. Not tested here.
-- **Deleted products are seen only through Events.** Reconcile reads products updated since the last run, so it can't see a delete. Only the delete delivery records it.
-- **Large payloads are marked failed.** A delivery with `payload_url` is not read. Reconcile picks up the state later.
-- **Reconcile runs on demand**, from the button or `npm run reconcile`. There is no schedule.
+- **Fast edits can merge.** Shopify's live update reads the product when it sends the update. If a price goes 10 → 12 → 15 quickly, the log may show only 10 → 15. Not tested here.
+- **Deleted products are seen only through live updates.** A store check reads products updated since the last check, so it can't see a delete. Only the delete update records it.
+- **Large payloads are marked failed.** An update with `payload_url` is not read. A store check picks up the state later.
+- **Store checks run on demand**, from the button or `npm run reconcile`. There is no schedule.
 - **One worker, SQLite.** Fine for one dev store. More traffic would need Postgres and more workers.
 - **Admin pages were not clicked through in a browser** by QA (`docs/qa/S11.md`). The steps above match the code.
-- **No delete sweep yet.** Reconcile doesn't compare stored IDs against the store.
+- **No delete sweep yet.** A store check doesn't compare stored IDs against the store.
 
 ## Decisions
 

@@ -60,13 +60,33 @@ export const FIELD_LABELS: Record<string, string> = {
   compareAtPrice: "Compare-at price",
 };
 
-/** Friendly names for the Events subscriptions. The raw handle stays visible under them. */
+/** Plain names for the kinds of Shopify update. The raw handle stays under them in technical details. */
 export const SUBSCRIPTION_NAMES: Record<string, string> = {
-  product_fields: "Product fields",
-  variant_prices: "Variant prices",
-  product_created: "Product created",
-  product_deleted: "Product deleted",
+  product_fields: "Product edits",
+  variant_prices: "Variant price edits",
+  product_created: "New product",
+  product_deleted: "Deleted product",
 };
+
+/** Plain status words for merchants. The stored status (applied, stale...) is unchanged. */
+const STATUS_LABELS: Record<string, string> = {
+  applied: "Recorded",
+  stale: "Skipped (older)",
+  failed: "Couldn't process",
+  pending: "Waiting",
+};
+export const statusLabel = (s: string) => STATUS_LABELS[s] ?? cap(s);
+
+/** Plain source names. The stored values (events, reconcile) are unchanged. */
+export const sourceLabel = (s: string) => (s === "events" ? "Live update" : "Store check");
+
+/** Plain reason for a delivery we could not process. Callers keep the raw text in a title or technical details. */
+export function plainReason(raw: string | null): string | null {
+  if (!raw) return null;
+  if (raw.includes("payload_url")) return "This update was too large for us to read. The store check covers it.";
+  if (raw.includes("not JSON")) return "We couldn't read this update's data.";
+  return "Something went wrong while we processed this update.";
+}
 
 /** Read-only link to the product in Shopify admin (App Bridge resolves shopify://admin). */
 export function adminProductUrl(productGid: string): string {
