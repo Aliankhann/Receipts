@@ -66,7 +66,7 @@ and one title row, not four.
 | 6 | Does the CLI version matter for `[events]` in the toml? | latest CLI | yes, 3.92+ (docs); ran on CLI 5.1.0 | `shopify version` |
 | 7 | Does one admin save that changes title and price send one delivery or two? | either works | **two**, one per subscription, different webhook ids, same triggered-at | deliveries 9 + 10 |
 | 8 | Does the template store expiring offline tokens? | yes (`expiringOfflineAccessTokens: true` in `app/shopify.server.ts`) | **yes**: the offline Session row has a refresh token and an expiry | report Q8 |
-| 9 | Do deliveries arrive while `shopify app dev` restarts, or are they retried later? | retried | not tested yet: the missed-delivery demo in HUMAN_TODO step 6 covers it | |
+| 9 | Do deliveries arrive while `shopify app dev` restarts, or are they retried later? | retried | **not within 28 min.** App stopped, title edited at 18:58:42, app back at 19:01 on a new tunnel URL: no delivery by 19:26. `npm run reconcile` recovered it (1 change, `source = reconcile`); a second run recovered 0 | reconcile runs 6 and 7, change 25 |
 
 ## Surprises
 
@@ -79,3 +79,6 @@ and one title row, not four.
 - **A variant edit moves the product's `updatedAt` to the same second.** Our "never go backwards" check is
   per entity, so this doesn't make a later product edit look stale, but it's worth knowing.
 - Each delivery arrived and was applied within a few seconds over the dev tunnel; nothing was retried.
+- **A delivery sent while the app is down didn't come back** within 28 minutes, even after the app was back on a
+  new tunnel URL. Shopify may still retry later; if it does, the values already match, so it writes no new row.
+  Reconcile is what actually closed the gap, which is the reason it exists.

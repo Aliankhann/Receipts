@@ -17,7 +17,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S0 | 0.75 | 100% | 0.75 |
 | S1 | 1 | 100% | 1 |
 | S2 | 0.5 | 90% (CSV imported: 50 products, 66 variants; left: your review) | 0.45 |
-| S3 | 1.5 | 100% (7 edits, 10 deliveries, fixtures, findings; Q9 marked untested) | 1.5 |
+| S3 | 1.5 | 100% (7 edits, 10 deliveries, fixtures, findings; Q9 answered by an offline edit) | 1.5 |
 | S4 | 1.5 | 100% | 1.5 |
 | S5 | 2 | 100% | 2 |
 | S6 | 2.5 | 100% (AC-6.9: price 27.00 → 29.00, one row) | 2.5 |
@@ -39,7 +39,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S0 Your prep | ✅ | Shopify account + org AlianTests, dev store `receipts-dev.myshopify.com`, CLI 5.1.0 logged in |
 | S1 Repo and agents | ✅ | app installed on `receipts-dev` and opens in admin (offline session stored, `read_products` only) |
 | S2 Scope and acceptance criteria | ✅ · ⏳ you | `docs/spec/acceptance.md` (AC-3.1 to AC-9.4), `test/fixtures/products.csv` (50 products, 66 variants). Left: cut what you don't want, import the CSV |
-| S3 Spike: real deliveries | ✅ | `docs/learn/spike-report.md`, `test/fixtures/events/` (4 handles, store name scrubbed), `docs/learn/findings.md` all questions answered (Q9 untested) |
+| S3 Spike: real deliveries | ✅ | `docs/learn/spike-report.md`, `test/fixtures/events/` (4 handles, store name scrubbed), `docs/learn/findings.md` all 9 questions answered (Q9: offline edit not redelivered in 28 min, reconcile recovered it once) |
 | S4 Contracts and CI | ✅ | Prisma models + migration, payload types, `test`/`typecheck`/`lint`, `.github/workflows/ci.yml`. CI green on GitHub (typecheck, lint, tests, build, read-only + scope guards) |
 | S5 Core logic: applyState | ✅ | `app/domain/apply-state.ts`, 15 unit tests + QA acceptance and break tests (`docs/qa/S5-S8.md`: PASS; 2 bugs found and fixed) |
 | S6 Ingest, worker and baseline | ✅ | baseline run 1: checked 116; real price edit → delivery 1 applied, 1 price row |
