@@ -4,7 +4,7 @@ Answer aloud without notes, then check against the files linked. If you can't an
 simplify that code or drop it from your claims.
 
 ## Gate A (core pipeline)
-1. A delivery arrives twice with the same `shopify-webhook-id`. Which line of code stops the second one from writing a change? → `app/core/inbox.server.ts` (unique key + P2002)
+1. A delivery arrives twice with the same `shopify-webhook-id`. Which line of code stops the second one from writing a change? → `app/services/inbox.service.server.ts` + `app/repositories/delivery.repository.server.ts` (unique key → DuplicateKeyError)
 2. Two *different* deliveries for the same price arrive out of order. Why doesn't dedupe help, and what does? → `docs/learn/S5.md`
 3. Why does the request handler return 200 before diffing anything? → processing rule 3, `docs/learn/S6.md`
 4. The worker throws after writing change rows. What's in the database afterwards? → chaos scenario 5

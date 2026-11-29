@@ -43,8 +43,10 @@ bumps `duplicateCount`) → 200. `worker/` takes the oldest pending row → `app
 transaction → writes `Change` rows, updates `EntityState`, marks the delivery. `scripts/reconcile.ts`
 feeds Admin API results through the **same** `applyState()`.
 
-Core files: `app/core/apply-state.server.ts` (pure diff + version guard), `app/core/inbox.server.ts`
-(verify + insert), `app/core/processor.server.ts` (transaction wrapper), `app/core/reconcile.server.ts`.
+Layers (see `docs/ARCHITECTURE.md`; each depends only on the one below, and dependencies are passed in):
+`app/http/` middleware (verify, log) → `app/controllers/` thin → `app/services/` business logic, no Prisma →
+`app/repositories/` the only Prisma code. Pure rules live in `app/domain/` (no I/O). Shopify Admin API: `app/clients/`.
+Wiring happens only in `app/composition.server.ts`. New code goes in the right layer, with a test at that layer.
 
 ## Processing rules (don't break these)
 

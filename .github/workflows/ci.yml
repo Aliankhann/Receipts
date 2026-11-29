@@ -22,5 +22,13 @@ jobs:
           if grep -rnE '\bmutation\s*([A-Za-z_][A-Za-z0-9_]*\s*)?(\([^)]*\)\s*)?\{' app worker scripts; then
             echo "Found a GraphQL mutation. Receipts is read-only."; exit 1
           fi
+      - name: Layer guard (Prisma only in repositories; domain imports nothing)
+        run: |
+          if grep -rlnE "@prisma/client|db\.server" app/services app/domain app/controllers app/http app/clients; then
+            echo "Prisma used outside app/repositories."; exit 1
+          fi
+          if grep -rnE "from \"\.\./(services|repositories|http|controllers|clients)" app/domain; then
+            echo "app/domain must stay pure."; exit 1
+          fi
       - name: Scope guard
         run: grep -qE '^scopes = "read_products"$' shopify.app.toml

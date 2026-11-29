@@ -36,7 +36,7 @@ npm run reconcile ──▶ Admin API: products + variants updated since checkpo
 Reconcile feeds Admin API results through the **same** `applyState` as the worker, so the two paths
 can't disagree. Its first run is a baseline that stores state and writes no change rows.
 
-Core code: [`app/core/`](app/core). Start with [`apply-state.server.ts`](app/core/apply-state.server.ts).
+Layers: middleware → controller → service → repository, with pure rules in `app/domain/`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Start with [`apply-state.ts`](app/domain/apply-state.ts).
 Short explainers for each step are in [`docs/learn/`](docs/learn).
 
 ## Run it
