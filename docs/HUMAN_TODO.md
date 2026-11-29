@@ -32,7 +32,7 @@ git add shopify.app.toml && git commit -m "Link app config"
 
 ## 2. Demo data (5 min)
 
-- [ ] Admin → Products → Import → `test/fixtures/products.csv` (50 fake products).
+- [x] ~~Admin → Products → Import → `test/fixtures/products.csv`~~ Done by the lead via `shopify store execute` (50 products, 66 variants in receipts-dev).
 - [ ] Skim `docs/spec/acceptance.md` and delete anything you don't want or understand.
 
 ## 3. Run it and take the baseline (10 min)

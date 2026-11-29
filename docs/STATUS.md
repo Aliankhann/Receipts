@@ -14,7 +14,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | --- | --- | --- | --- |
 | S0 | 0.75 | 100% | 0.75 |
 | S1 | 1 | 85% (config linked; left: app opens in store) | 0.85 |
-| S2 | 0.5 | 80% (left: your review, CSV import) | 0.4 |
+| S2 | 0.5 | 90% (CSV imported: 50 products, 66 variants; left: your review) | 0.45 |
 | S3 | 1.5 | 45% (docs answers recorded, parser aligned, `spike:report` auto-answers; left: real edits) | 0.68 |
 | S4 | 1.5 | 100% | 1.5 |
 | S5 | 2 | 100% | 2 |
@@ -28,7 +28,7 @@ that step that is done. The lead reports every time progress crosses a 10% line.
 | S11 | 1.5 | 55% (fresh clone passes, QA claim audit, CI guard, `doctor`; left: store install from README) | 0.83 |
 | S12 | 2 | 40% (demo script, How AI was used drafted; left: surprise, recording, GIF, tag) | 0.8 |
 | Gate C | 0.5 | 0% | 0 |
-| **Total** | **25.75** | | **17.69 → 69%** |
+| **Total** | **25.75** | | **17.74 → 69%** |
 
 ## Checklist
 
