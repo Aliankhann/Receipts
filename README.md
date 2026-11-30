@@ -20,11 +20,14 @@ It uses one scope, `read_products`. It never writes to the store. It is built on
 
 ![How Receipts keeps a change log you can trust](docs/images/architecture.png)
 
-<!-- App screenshots: shown once the image files are committed.
 ![Changes page](docs/images/changes.png)
+*Changes: a health summary, then each change with its source, Live update or Store check.*
 
 ![Evidence for one change](docs/images/evidence.png)
--->
+*Evidence: what changed and how the app knows, with technical details on demand.*
+
+![Updates from Shopify](docs/images/deliveries.png)
+*Updates from Shopify: every delivery received, with its status, attempts and repeats ignored.*
 
 ## How to use it
 
