@@ -40,3 +40,4 @@ pnpm-lock.yaml
 # Internal working notes (kept locally, not published)
 docs/STATUS.md
 docs/HUMAN_TODO.md
+docs/demo-script.md
