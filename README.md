@@ -8,9 +8,23 @@ that found it (**Store check**). A store check also finds changes that a live up
 It uses one scope, `read_products`. It never writes to the store. It is built on Shopify
 [Next Gen Events](https://shopify.dev/docs/apps/build/events).
 
+## At a glance
+
+| | |
+| --- | --- |
+| **What** | A Shopify app that logs product changes (created, deleted, title, status, tags, price) and shows the proof behind each entry |
+| **The hard part** | Shopify can send the same update twice, send updates out of order, or miss one. The log stays correct in all three cases. |
+| **Proof** | 187 automated tests, a failure suite that passed 6/6 twice against a real development store, and CI on every push |
+| **Safety** | Read-only: one permission (`read_products`), no writes. CI fails if that ever changes. |
+| **Stack** | TypeScript, React Router (Shopify app template), Prisma + SQLite, Shopify Next Gen Events and Admin GraphQL API, Vitest, GitHub Actions |
+
+![How Receipts keeps a change log you can trust](docs/images/architecture.png)
+
+<!-- App screenshots: shown once the image files are committed.
 ![Changes page](docs/images/changes.png)
 
 ![Evidence for one change](docs/images/evidence.png)
+-->
 
 ## How to use it
 
@@ -71,6 +85,10 @@ More detail is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/lear
 
 Latest run against the real store (`docs/qa/chaos-runs.md`):
 
+![Failure suite: 6 of 6 scenarios pass against the real store](docs/images/chaos-run.png)
+
+<details><summary>Same output as text</summary>
+
 ```
 PASS  1. Duplicate (5 sends)                 1 delivery row, duplicate count 4, 1 change
 PASS  2. Concurrent duplicate (20 parallel)  20× 200, 1 row, duplicate count 19, 1 change
@@ -81,6 +99,8 @@ PASS  6. Missed delivery → reconcile twice   exactly 1 recovered change across
 
 6/6 passed
 ```
+
+</details>
 
 The Events body shape and the delete payload were checked against live deliveries
 (`docs/learn/findings.md`, `docs/learn/spike-report.md`).
