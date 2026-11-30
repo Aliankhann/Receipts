@@ -1,6 +1,6 @@
 # Receipts
 
-[![CI](https://github.com/Aliankhann/Receipts/actions/workflows/ci.yml/badge.svg)](https://github.com/Aliankhann/Receipts/actions/workflows/ci.yml)
+[![CI](https://github.com/Aliankhann/receipts-shopify-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Aliankhann/receipts-shopify-app/actions/workflows/ci.yml)
 
 Receipts is a read-only Shopify app that keeps a change log of your product catalog. It records
 product created, product deleted, title, status, tags, and variant price or compare-at price changes.
@@ -42,8 +42,8 @@ You need a free Shopify Partner account with a development store, Node 22.12 or 
 
 ```bash
 npm install -g @shopify/cli@latest      # Events need CLI 3.92+
-git clone https://github.com/Aliankhann/Receipts.git
-cd Receipts
+git clone https://github.com/Aliankhann/receipts-shopify-app.git
+cd receipts-shopify-app
 npm install
 npx prisma migrate deploy
 shopify app config link                 # see below
