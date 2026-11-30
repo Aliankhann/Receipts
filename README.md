@@ -118,6 +118,29 @@ The Events body shape and the delete payload were checked against live deliverie
 - **Admin pages were not clicked through in a browser** by QA (`docs/qa/S11.md`). The steps above match the code.
 - **No delete sweep yet.** A store check doesn't compare stored IDs against the store.
 
+## What's next
+
+Everything above works today. This is what I'd build next, in order, and why. Each item comes from a limit
+listed above or something the live tests showed. None of it is built yet.
+
+1. **Scheduled store checks.** An edit made while the app was offline was not redelivered after 28 minutes,
+   and only a store check recovered it (`docs/learn/findings.md`). A schedule (say every 15 minutes) would
+   close that gap without anyone clicking a button.
+2. **A delete sweep.** A store check can't see deleted products, so today only the live delete update records
+   them. The sweep would compare the product IDs we hold with the store and log any that are gone.
+3. **Read large updates.** Updates that arrive with a `payload_url` are marked failed today. Downloading and
+   applying them, with a size limit, would make those updates normal.
+4. **Run it for real.** Postgres instead of SQLite, several workers claiming rows with `SKIP LOCKED`, and hosting
+   with monitoring. The layers in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) are built so this swap
+   touches only the repository layer.
+5. **Test the claim against classic webhooks.** Send the same edits through Events and classic webhooks and
+   compare how often each duplicates, reorders or drops an update. That would turn "Events needs a store check as
+   a safety net" from a design choice into a measured result.
+6. **Spot bulk edits.** Flag when many products change at once (for example 10 or more in a minute), which is the
+   moment a merchant most wants a trustworthy log.
+
+**Not planned:** revert or any write access, and crawling other stores. The app stays read-only on purpose.
+
 ## Decisions
 
 See [`docs/DECISIONS.md`](docs/DECISIONS.md).
