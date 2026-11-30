@@ -1,5 +1,7 @@
 # Receipts
 
+[![CI](https://github.com/Aliankhann/Receipts/actions/workflows/ci.yml/badge.svg)](https://github.com/Aliankhann/Receipts/actions/workflows/ci.yml)
+
 Receipts is a read-only Shopify app that keeps a change log of your product catalog. It records
 product created, product deleted, title, status, tags, and variant price or compare-at price changes.
 Every row shows its evidence: the Shopify update it came from (**Live update**), or the store check
@@ -20,13 +22,18 @@ It uses one scope, `read_products`. It never writes to the store. It is built on
 
 ![How Receipts keeps a change log you can trust](docs/images/architecture.png)
 
+## Screenshots
+
 ![Changes page](docs/images/changes.png)
+
 *Changes: a health summary, then each change with its source, Live update or Store check.*
 
 ![Evidence for one change](docs/images/evidence.png)
+
 *Evidence: what changed and how the app knows, with technical details on demand.*
 
 ![Updates from Shopify](docs/images/deliveries.png)
+
 *Updates from Shopify: every delivery received, with its status, attempts and repeats ignored.*
 
 ## How to use it
@@ -67,7 +74,7 @@ Demo data: `test/fixtures/products.csv` holds 50 fake products for Admin → Pro
 
 ## How it works
 
-The app calls a reconcile run a **store check**. The command is still `npm run reconcile`.
+A **store check** compares your store with the app's records. From the terminal it is `npm run reconcile`.
 
 Shopify sends a delivery to `POST /events/products`. The app checks the HMAC signature on the raw body
 first. A bad signature gets a 401 and nothing is stored. A good delivery is saved, keyed on its
@@ -115,8 +122,7 @@ The Events body shape and the delete payload were checked against live deliverie
 - **Large payloads are marked failed.** An update with `payload_url` is not read. A store check picks up the state later.
 - **Store checks run on demand**, from the button or `npm run reconcile`. There is no schedule.
 - **One worker, SQLite.** Fine for one dev store. More traffic would need Postgres and more workers.
-- **Admin pages were not clicked through in a browser** by QA (`docs/qa/S11.md`). The steps above match the code.
-- **No delete sweep yet.** A store check doesn't compare stored IDs against the store.
+- **Limited browser testing.** The three pages shown above were opened in a real store admin. Paging and the admin links were not tested there.
 
 ## What's next
 
