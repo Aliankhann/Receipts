@@ -1,8 +1,5 @@
 # Decisions
 
-> **Draft written by the lead agent.** Recheck each one, then rewrite it in your own words before an
-> interview. If you can't defend a choice, change it or drop it from your claims.
-
 ### 1. A durable inbox and a worker, not processing in the request
 - **Choice:** the route verifies, inserts a `Delivery` row and returns 200. A separate worker applies it.
 - **Why:** Shopify gives a delivery a few seconds. Diffing and DB writes inside the request risk timeouts, and
