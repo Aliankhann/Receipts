@@ -41,3 +41,6 @@ pnpm-lock.yaml
 docs/STATUS.md
 docs/HUMAN_TODO.md
 docs/demo-script.md
+
+# Review diff for the reviewer agent
+.claude/review.diff
