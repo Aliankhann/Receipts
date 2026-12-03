@@ -160,12 +160,21 @@ describe("S6 break", () => {
     expect(await db.delivery.count()).toBe(0);
   });
 
-  it("a ~5 MB body is stored and failed/applied without crashing", async () => {
+  it("a ~5 MB body is refused with 413 and nothing is stored (Shopify's limit is 1 MB)", async () => {
     const big = JSON.stringify({ data: { product: { id: PG, title: "x".repeat(5_000_000), status: "ACTIVE", tags: [], updatedAt: t(1) } } });
-    expect((await send(big, "product_created", "big")).status).toBe(200);
+    expect((await send(big, "product_created", "big")).status).toBe(413);
+    expect(await db.delivery.count()).toBe(0);
+  });
+
+  it("a body whose signed handle disagrees with the header is stored and failed, never applied", async () => {
+    const body = JSON.stringify({ topic: "Product", action: "update", handle: "product_fields", query_variables: { productId: PG }, data: { product: { id: PG, title: "Mug", status: "ACTIVE", tags: [], updatedAt: t(1) } } });
+    const headers = deliveryHeaders(body, { handle: "product_deleted" });
+    expect((await ingestDelivery(db, { headers, rawBody: body, secret: SECRET })).status).toBe(200);
     const res = await drain(db);
-    expect(res[0].status).toBe("applied");
-    expect((await db.delivery.findFirstOrThrow()).rawBody.length).toBe(big.length);
+    expect(res[0].status).toBe("failed");
+    expect((await db.delivery.findFirstOrThrow()).lastError).toMatch(/handle mismatch/);
+    expect(await db.change.count()).toBe(0);
+    expect(await db.entityState.count()).toBe(0);
   });
 
   it("non-ASCII / emoji / lone-surrogate text round-trips and the signature still verifies", async () => {

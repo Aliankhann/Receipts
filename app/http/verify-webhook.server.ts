@@ -10,7 +10,10 @@ import type { Logger } from "./logger.server";
 
 export type WebhookCheck =
   | { ok: true; delivery: IncomingDelivery }
-  | { ok: false; status: 400 | 401 | 405; reason: string };
+  | { ok: false; status: 400 | 401 | 405 | 413; reason: string };
+
+/** Shopify caps delivery bodies at 1 MB (bigger ones arrive as payload_url). Refuse more before reading it. */
+export const MAX_BODY_BYTES = 1024 * 1024;
 
 export function header(headers: Headers, name: string): string | null {
   return headers.get(`shopify-${name}`) ?? headers.get(`x-shopify-${name}`);
@@ -19,7 +22,10 @@ export function header(headers: Headers, name: string): string | null {
 /** Pure check: request in, verified delivery or a rejection out. Reads the body once. */
 export async function verifyWebhook(request: Request, secret: string): Promise<WebhookCheck> {
   if (request.method !== "POST") return { ok: false, status: 405, reason: "method not allowed" };
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return { ok: false, status: 413, reason: "body too large" };
   const rawBody = await request.text(); // the raw bytes are what the HMAC covers
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) return { ok: false, status: 413, reason: "body too large" };
   const h = request.headers;
   if (!verifyHmac(rawBody, header(h, "hmac-sha256"), secret)) return { ok: false, status: 401, reason: "invalid hmac" };
 

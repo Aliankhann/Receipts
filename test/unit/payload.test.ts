@@ -78,3 +78,16 @@ describe("documented Events envelope", () => {
     expect(fieldsChanged("{")).toEqual({ added: [], updated: [], removed: [] });
   });
 });
+
+describe("handle must match the signed body", () => {
+  const body = (handle: string) => JSON.stringify({ topic: "Product", action: "update", handle, query_variables: { productId: "gid://shopify/Product/1" }, data: { product: { id: "gid://shopify/Product/1", title: "A", status: "ACTIVE", tags: [], updatedAt: "x" } } });
+  it("a product update replayed under the delete header is rejected, not applied as a delete", () => {
+    expect(() => snapshotsFromDelivery("product_deleted", body("product_fields"))).toThrow(/handle mismatch/);
+  });
+  it("any other swapped handle is rejected too", () => {
+    expect(() => snapshotsFromDelivery("variant_prices", body("product_fields"))).toThrow(PayloadError);
+  });
+  it("a matching handle is accepted", () => {
+    expect(snapshotsFromDelivery("product_fields", body("product_fields"))).toHaveLength(1);
+  });
+});

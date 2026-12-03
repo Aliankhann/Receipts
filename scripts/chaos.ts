@@ -40,7 +40,9 @@ const gid = (kind: "Product" | "ProductVariant") => `gid://shopify/${kind}/9${Da
 const at = (s: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, s)).toISOString();
 
 interface Sent { status: number }
-async function send(body: string, handle: string, webhookId: string, opts: { tamper?: "body" | "hmac" | "none" } = {}): Promise<Sent> {
+async function send(plain: string, handle: string, webhookId: string, opts: { tamper?: "body" | "hmac" | "none" } = {}): Promise<Sent> {
+  // Real Events bodies carry their own handle (inside what Shopify signs); the app checks it against the header.
+  const body = JSON.stringify({ ...JSON.parse(plain), handle });
   let hmac = signBody(body, SECRET);
   let sentBody = body;
   if (opts.tamper === "body") sentBody = body.replace(/"title":"/, '"title":"X');

@@ -3,7 +3,7 @@ import { type PrismaClient } from "@prisma/client";
 import { ingestDelivery, drain } from "../helpers/app";
 import { verifyHmac, signBody } from "../../app/http/hmac.server";
 import { freshDb, resetDb } from "../helpers/db";
-import { SECRET, SHOP, V, deliveryHeaders, productBody, variantBody, deleteBody } from "../helpers/deliveries";
+import { SECRET, SHOP, V, deliveryHeaders, productBody, variantBody, deleteBody, withHandle } from "../helpers/deliveries";
 
 let db: PrismaClient;
 let cleanup: () => Promise<void>;
@@ -11,7 +11,8 @@ beforeAll(async () => ({ db, cleanup } = await freshDb("pipeline")));
 afterAll(() => cleanup());
 beforeEach(() => resetDb(db));
 
-async function send(rawBody: string, handle: string, webhookId?: string) {
+async function send(body: string, handle: string, webhookId?: string) {
+  const rawBody = withHandle(body, handle);
   return ingestDelivery(db, { headers: deliveryHeaders(rawBody, { handle, webhookId }), rawBody, secret: SECRET });
 }
 async function seedVariant(price: string, at: string) {

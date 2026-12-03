@@ -28,7 +28,7 @@ export function servicesFor(db: PrismaClient): Services {
 
 export type IngestResult =
   | { status: 200; outcome: "stored" | "duplicate"; deliveryId: number }
-  | { status: 400 | 401 | 405; outcome: "rejected"; reason: string };
+  | { status: 400 | 401 | 405 | 413; outcome: "rejected"; reason: string };
 
 /** Middleware + inbox service, exactly as the route runs them. */
 export async function ingestDelivery(

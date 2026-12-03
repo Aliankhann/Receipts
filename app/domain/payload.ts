@@ -27,6 +27,12 @@ export function snapshotsFromDelivery(handle: string, rawBody: string): Snapshot
   }
   if (!isObj(parsed)) throw new PayloadError("body is not a JSON object");
   const body = parsed;
+  // The signature covers the body, not the headers. The handle in the body is what Shopify signed, so it
+  // must agree with the header we routed on. Otherwise a captured body could be replayed as another event
+  // (for example a product update resent as a delete).
+  if (typeof body.handle === "string" && body.handle !== handle) {
+    throw new PayloadError(`handle mismatch: header "${handle}" but signed body says "${body.handle}"`);
+  }
   if (typeof body.payload_url === "string" || typeof body.payloadUrl === "string") {
     throw new PayloadError("payload_url: large payload not downloaded in v0.1; reconcile covers it");
   }

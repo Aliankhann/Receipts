@@ -3,6 +3,17 @@ import { signBody } from "../../app/http/hmac.server";
 export const SECRET = "test-secret";
 export const SHOP = "example.myshopify.com";
 
+/** Make a body's own "handle" agree with the header it will be sent under (bodies that have none are unchanged). */
+export function withHandle(rawBody: string, handle: string): string {
+  try {
+    const b = JSON.parse(rawBody);
+    if (b && typeof b === "object" && !Array.isArray(b) && "handle" in b) return JSON.stringify({ ...b, handle });
+  } catch {
+    /* not JSON: leave it */
+  }
+  return rawBody;
+}
+
 let seq = 0;
 export function deliveryHeaders(rawBody: string, opts: { handle: string; webhookId?: string; secret?: string; action?: string }) {
   return new Headers({

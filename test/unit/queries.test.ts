@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type PrismaClient } from "@prisma/client";
 import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, ingestDelivery, drain } from "../helpers/app";
 import { freshDb, resetDb } from "../helpers/db";
-import { SECRET, SHOP, deliveryHeaders, productBody } from "../helpers/deliveries";
+import { SECRET, SHOP, deliveryHeaders, productBody, withHandle } from "../helpers/deliveries";
 
 let db: PrismaClient;
 let cleanup: () => Promise<void>;
@@ -10,8 +10,10 @@ beforeAll(async () => ({ db, cleanup } = await freshDb("queries")));
 afterAll(() => cleanup());
 beforeEach(() => resetDb(db));
 
-const send = (rawBody: string, handle: string, webhookId?: string) =>
-  ingestDelivery(db, { headers: deliveryHeaders(rawBody, { handle, webhookId }), rawBody, secret: SECRET });
+const send = (body: string, handle: string, webhookId?: string) => {
+  const rawBody = withHandle(body, handle);
+  return ingestDelivery(db, { headers: deliveryHeaders(rawBody, { handle, webhookId }), rawBody, secret: SECRET });
+};
 
 describe("queries", () => {
   it("zero rows → zero health, empty list", async () => {

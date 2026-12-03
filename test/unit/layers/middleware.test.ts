@@ -73,3 +73,18 @@ describe("logger", () => {
     expect(JSON.parse(lines[0])).toMatchObject({ event: "x", app: "t", route: "r", apiSecret: "[redacted]", accessToken: "[redacted]", hmac: "[redacted]", shop: "s" });
   });
 });
+
+describe("body size cap", () => {
+  it("refuses a declared length over 1 MB with 413 before reading the body", async () => {
+    const r = req({ headers: { "content-length": String(1024 * 1024 + 1) } });
+    expect(await verifyWebhook(r, SECRET)).toMatchObject({ ok: false, status: 413 });
+  });
+  it("refuses a body that is over 1 MB even if the length header is missing or wrong", async () => {
+    const big = "x".repeat(1024 * 1024 + 1);
+    expect(await verifyWebhook(req({ body: big }), SECRET)).toMatchObject({ ok: false, status: 413 });
+  });
+  it("accepts a body at the cap", async () => {
+    const edge = "x".repeat(1024 * 1024);
+    expect((await verifyWebhook(req({ body: edge }), SECRET)).ok).toBe(true);
+  });
+});

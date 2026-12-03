@@ -5,7 +5,7 @@ import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, recon
 import { DELIVERY_STATUSES, FIELD_FILTERS, SOURCE_FILTERS, formatValue } from "../../app/ui/format";
 import { fieldsChanged } from "../../app/domain/payload";
 import { freshDb, resetDb } from "../helpers/db";
-import { SHOP, productBody, variantBody } from "../helpers/deliveries";
+import { SHOP, productBody, variantBody, withHandle } from "../helpers/deliveries";
 import { VG, PG, baseStore, fakeApi, noSleep, sender, t } from "./_util";
 
 let db: PrismaClient;
@@ -96,7 +96,7 @@ describe("S8 acceptance", () => {
     const ch = (await listChanges(db, SHOP, {}))[0];
     const ev = await getEvidence(db, SHOP, ch.id);
     const d = ev!.change.delivery!;
-    expect(d).toMatchObject({ webhookId: "ev-1", handle: "product_created", attempts: 1, duplicateCount: 1, status: "applied", rawBody: body });
+    expect(d).toMatchObject({ webhookId: "ev-1", handle: "product_created", attempts: 1, duplicateCount: 1, status: "applied", rawBody: withHandle(body, "product_created") });
     expect(d.receivedAt).toBeInstanceOf(Date);
     expect(d.processedAt).toBeInstanceOf(Date);
     expect(ev!.change.reconcileRun).toBeNull();

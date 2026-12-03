@@ -1,12 +1,13 @@
 import { type PrismaClient } from "@prisma/client";
 import { ingestDelivery, type GraphQL } from "../helpers/app";
-import { SECRET, deliveryHeaders } from "../helpers/deliveries";
+import { SECRET, deliveryHeaders, withHandle } from "../helpers/deliveries";
 
 export const PG = "gid://shopify/Product/1001";
 export const VG = "gid://shopify/ProductVariant/2001";
 
 export function sender(db: PrismaClient) {
-  return (rawBody: string, handle: string, webhookId?: string, headerOverrides: Record<string, string | null> = {}) => {
+  return (body: string, handle: string, webhookId?: string, headerOverrides: Record<string, string | null> = {}) => {
+    const rawBody = withHandle(body, handle);
     const headers = deliveryHeaders(rawBody, { handle, webhookId });
     for (const [k, v] of Object.entries(headerOverrides)) {
       if (v === null) headers.delete(k);
