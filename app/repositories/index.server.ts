@@ -28,7 +28,10 @@ export interface UnitOfWork {
 
 export function prismaUnitOfWork(db: PrismaClient): UnitOfWork {
   return {
-    run: (fn) => withBusyRetry(() => db.$transaction((tx) => fn(createRepositories(tx)))),
+    // Wait longer than SQLite's busy timeout (5 s) before giving up on a transaction, so a store check
+    // or page request holding the write lock doesn't burn the delivery's attempt budget.
+    run: (fn) =>
+      withBusyRetry(() => db.$transaction((tx) => fn(createRepositories(tx)), { maxWait: 10_000, timeout: 20_000 })),
   };
 }
 

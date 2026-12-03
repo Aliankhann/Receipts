@@ -5,7 +5,7 @@ import { createReconcileService, OVERLAP_MS, type Catalog } from "../../../app/s
 import { createChangesService } from "../../../app/services/changes.service.server";
 import { createEventsController } from "../../../app/controllers/events.controller.server";
 import { silentLogger } from "../../../app/http/logger.server";
-import { DuplicateKeyError } from "../../../app/repositories/db.server";
+import { DuplicateKeyError, isBusy } from "../../../app/repositories/db.server";
 import type { IncomingDelivery, Snapshot } from "../../../app/domain/types";
 import { memoryStore } from "../../fakes/memory-repos";
 import { productBody, variantBody, deliveryHeaders, SECRET } from "../../helpers/deliveries";
@@ -146,5 +146,22 @@ describe("EventsController (middleware + fake inbox)", () => {
     const bad = await controller(new Request("http://x", { method: "POST", headers: deliveryHeaders(body, { handle: "product_fields", secret: "nope" }), body }));
     expect([ok.status, bad.status]).toEqual([200, 401]);
     expect(inbox.receive).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("busy database handling", () => {
+  it("a busy read of the queue is retried instead of crashing the worker", async () => {
+    const m = memoryStore();
+    const real = m.repos.deliveries.oldestPending;
+    let calls = 0;
+    const flaky = { ...m.repos.deliveries, oldestPending: async () => { if (calls++ === 0) throw new Error("SQLITE_BUSY: database is locked"); return real(); } };
+    const processor = createDeliveryProcessor({ uow: m.uow, deliveries: flaky, logger: silentLogger });
+    expect(await processor.processNext()).toBeNull();
+    expect(calls).toBe(2);
+  });
+
+  it.each([["P1008"], ["P2034"], ["P2028"]])("Prisma code %s counts as busy; other codes don't", (code) => {
+    expect(isBusy({ code })).toBe(true);
+    expect(isBusy({ code: "P2002" })).toBe(false);
   });
 });

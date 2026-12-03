@@ -33,6 +33,7 @@ export function isBusy(err: unknown): boolean {
   return (
     code === "P1008" || // operation timed out (lock wait)
     code === "P2034" || // transaction conflict
+    code === "P2028" || // interactive transaction timed out waiting for the write lock
     /SQLITE_BUSY|database is locked|database is busy|Socket timeout/i.test(msg)
   );
 }

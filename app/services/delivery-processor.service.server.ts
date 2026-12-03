@@ -29,7 +29,7 @@ export function createDeliveryProcessor(deps: {
   const { uow, deliveries, logger } = deps;
 
   async function processNext(opts: ProcessOptions = {}): Promise<ProcessResult | null> {
-    const next = await deliveries.oldestPending();
+    const next = await withBusyRetry(() => deliveries.oldestPending());
     if (!next) return null;
 
     try {
