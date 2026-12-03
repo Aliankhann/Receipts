@@ -122,7 +122,7 @@ export function memoryStore() {
         Object.assign(data.runs.find((r) => r.id === i)!, { ...res, error: res.error ?? null, finishedAt: new Date() });
       },
       async lastCheckpoint(shop) {
-        const ok = data.runs.filter((r) => r.shop === shop && r.status === "succeeded").sort((a, b) => +b.windowTo - +a.windowTo);
+        const ok = data.runs.filter((r) => r.shop === shop && r.status === "succeeded" && !r.manual).sort((a, b) => +b.windowTo - +a.windowTo);
         return ok[0]?.windowTo ?? null;
       },
       async latest(shop) {

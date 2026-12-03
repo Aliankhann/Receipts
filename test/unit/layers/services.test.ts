@@ -118,6 +118,17 @@ describe("ReconcileService (fake Catalog)", () => {
     await reconcile.run(SHOP, cat);
     expect(cat.since[0]?.getTime()).toBe(new Date("2026-11-28T13:00:00Z").getTime() - OVERLAP_MS);
   });
+  it("a manual --since run never becomes the checkpoint, so it can't hide a gap", async () => {
+    const { reconcile, m } = setup();
+    await reconcile.run(SHOP, catalog([[]]), { now: new Date("2026-11-30T00:00:00Z") }); // checkpoint: Monday
+    const manual = await reconcile.run(SHOP, catalog([[]]), { since: new Date("2026-12-02T00:00:00Z"), now: new Date("2026-12-03T00:00:00Z") });
+    expect(manual.status).toBe("succeeded");
+    expect(m.data.runs.find((r) => r.id === manual.runId)?.manual).toBe(true);
+    expect((await reconcile.lastCheckpoint(SHOP))?.toISOString()).toBe("2026-11-30T00:00:00.000Z");
+    const cat = catalog([[]]);
+    await reconcile.run(SHOP, cat);
+    expect(cat.since[0]?.toISOString()).toBe("2026-11-29T23:55:00.000Z"); // covers Monday onward, not Wednesday
+  });
   it("a failed page fails the run and keeps the checkpoint", async () => {
     const { reconcile } = setup();
     await reconcile.run(SHOP, catalog([[]]), { now: new Date("2026-11-28T13:00:00Z") });

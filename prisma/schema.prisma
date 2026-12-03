@@ -99,6 +99,7 @@ model ReconcileRun {
   id         Int       @id @default(autoincrement())
   shop       String
   baseline   Boolean   @default(false)
+  manual     Boolean   @default(false) // started with an explicit --since window: never counts as the checkpoint
   windowFrom DateTime?
   windowTo   DateTime
   startedAt  DateTime  @default(now())

@@ -57,6 +57,14 @@ describe("reconcile", () => {
     store.updatedAt = "2026-11-28T12:00:00Z";
   });
 
+  it("a manual --since run is saved as manual and the checkpoint stays where it was", async () => {
+    await reconcile(db, SHOP, fakeApi(), { ...noSleep, now: new Date("2026-11-28T13:00:00Z") });
+    const r = await reconcile(db, SHOP, fakeApi(), { ...noSleep, since: new Date("2026-11-28T20:00:00Z"), now: new Date("2026-11-28T21:00:00Z") });
+    expect(r.status).toBe("succeeded");
+    expect((await db.reconcileRun.findUniqueOrThrow({ where: { id: r.runId } })).manual).toBe(true);
+    expect((await lastCheckpoint(db, SHOP))?.toISOString()).toBe("2026-11-28T13:00:00.000Z");
+  });
+
   it("a failed page leaves the checkpoint alone", async () => {
     await reconcile(db, SHOP, fakeApi(), { ...noSleep, now: new Date("2026-11-28T13:00:00Z") });
     const r = await reconcile(db, SHOP, fakeApi({ failVariants: true }), { ...noSleep, now: new Date("2026-11-28T14:00:00Z") });

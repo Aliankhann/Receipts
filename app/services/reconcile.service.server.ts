@@ -23,7 +23,7 @@ export interface Catalog {
 export interface ReconcileOptions {
   /** Override "now" (tests). */
   now?: Date;
-  /** Override the window start (chaos script). */
+  /** Override the window start (chaos script, `--since`). Such a run never becomes the checkpoint. */
   since?: Date | null;
 }
 
@@ -58,7 +58,7 @@ export function createReconcileService(deps: {
       const checkpoint = opts.since !== undefined ? opts.since : await runs.lastCheckpoint(shop);
       const baseline = checkpoint === null && opts.since === undefined;
       const windowFrom = checkpoint ? new Date(checkpoint.getTime() - OVERLAP_MS) : null;
-      const runId = await runs.start({ shop, baseline, windowFrom, windowTo });
+      const runId = await runs.start({ shop, baseline, manual: opts.since !== undefined, windowFrom, windowTo });
       let checked = 0;
       let recovered = 0;
 
