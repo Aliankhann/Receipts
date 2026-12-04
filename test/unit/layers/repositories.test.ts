@@ -23,3 +23,19 @@ describe("EntityStateRepository.liveProductGids (real database)", () => {
     expect(await states.liveProductGids("c.myshopify.com")).toEqual([]);
   });
 });
+
+describe("SessionRepository.installedShops (real database)", () => {
+  const session = (id: string, shop: string, isOnline: boolean) => ({ id, shop, state: "s", isOnline, accessToken: "t" });
+  it("lists each shop with an offline session once, and ignores online (per-user) sessions", async () => {
+    await db.session.deleteMany();
+    await db.session.createMany({
+      data: [
+        session("offline_a.myshopify.com", "a.myshopify.com", false),
+        session("offline_a2", "a.myshopify.com", false), // a second offline row for the same shop
+        session("offline_b.myshopify.com", "b.myshopify.com", false),
+        session("online_c", "c.myshopify.com", true), // only ever a user session: can't call the API on its own
+      ],
+    });
+    expect((await createRepositories(db).sessions.installedShops()).sort()).toEqual(["a.myshopify.com", "b.myshopify.com"]);
+  });
+});

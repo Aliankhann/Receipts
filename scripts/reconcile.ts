@@ -1,6 +1,7 @@
 // npm run reconcile [-- --shop example.myshopify.com] [-- --since 2026-11-28T00:00:00Z] [-- --allow-mass-delete]
 // Read-only: pages products and variants updated since the last checkpoint.
 // First run (no checkpoint) is a baseline snapshot that writes no change rows.
+import "../app/env.server"; // first: the keys must be set before the Shopify client starts
 import prisma from "../app/db.server";
 import { unauthenticated } from "../app/shopify.server";
 import { services } from "../app/container.server";

@@ -4,12 +4,14 @@ import { changeRepository, type ChangeRepository } from "./change.repository.ser
 import { deliveryRepository, type DeliveryRepository } from "./delivery.repository.server";
 import { entityStateRepository, type EntityStateRepository } from "./entity-state.repository.server";
 import { reconcileRunRepository, type ReconcileRunRepository } from "./reconcile-run.repository.server";
+import { sessionRepository, type SessionRepository } from "./session.repository.server";
 
 export interface Repositories {
   deliveries: DeliveryRepository;
   states: EntityStateRepository;
   changes: ChangeRepository;
   runs: ReconcileRunRepository;
+  sessions: SessionRepository;
 }
 
 export function createRepositories(db: Db): Repositories {
@@ -18,6 +20,7 @@ export function createRepositories(db: Db): Repositories {
     states: entityStateRepository(db),
     changes: changeRepository(db),
     runs: reconcileRunRepository(db),
+    sessions: sessionRepository(db),
   };
 }
 
@@ -36,4 +39,4 @@ export function prismaUnitOfWork(db: PrismaClient): UnitOfWork {
 }
 
 export { DuplicateKeyError, withBusyRetry } from "./db.server";
-export type { ChangeRepository, DeliveryRepository, EntityStateRepository, ReconcileRunRepository };
+export type { ChangeRepository, DeliveryRepository, EntityStateRepository, ReconcileRunRepository, SessionRepository };

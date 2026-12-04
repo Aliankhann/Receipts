@@ -16,6 +16,9 @@ import { recordSnapshot } from "./change-recorder.server";
 
 export const OVERLAP_MS = 5 * 60 * 1000;
 
+/** A check that started longer ago than this and never finished is treated as crashed, not as still running. */
+export const STALE_RUN_MS = 10 * 60 * 1000;
+
 /**
  * A sweep that would log this many deletes, and more than half of the products we hold, is more likely a bad
  * response (wrong scope, an outage, the wrong store) than a mass delete, so it logs nothing and says so. It never
@@ -106,6 +109,14 @@ export function createReconcileService(deps: {
 
     async run(shop, catalog, opts = {}) {
       const windowTo = opts.now ?? new Date();
+      // Don't pile a second check onto one that is still running (the schedule, the button, or another worker).
+      // Not atomic: two starts in the same instant can both pass. That's harmless, since every step is idempotent,
+      // but this stops the usual case of doing the same work twice.
+      const running = await runs.latest(shop);
+      const runningFor = running ? windowTo.getTime() - running.startedAt.getTime() : -1;
+      if (running?.status === "running" && runningFor >= 0 && runningFor < STALE_RUN_MS) {
+        return { runId: running.id, baseline: false, status: "failed", checked: 0, recovered: 0, windowFrom: null, windowTo, error: "A store check is already running. Try again in a few minutes." };
+      }
       const checkpoint = opts.since !== undefined ? opts.since : await runs.lastCheckpoint(shop);
       const baseline = checkpoint === null && opts.since === undefined;
       const windowFrom = checkpoint ? new Date(checkpoint.getTime() - OVERLAP_MS) : null;

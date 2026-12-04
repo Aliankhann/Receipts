@@ -24,10 +24,12 @@ const clone = (d: Data): Data => ({
   seq: d.seq,
 });
 
-export function memoryStore() {
+export function memoryStore(clock: () => Date = () => new Date()) {
   let data: Data = { deliveries: [], states: new Map(), changes: [], runs: [], seq: 0 };
   const id = () => ++data.seq;
   const key = (shop: string, gid: string) => `${shop}|${gid}`;
+
+  const shops: string[] = [];
 
   const repos: Repositories = {
     deliveries: {
@@ -115,14 +117,19 @@ export function memoryStore() {
         return data.changes.filter((c) => c.shop === shop && c.source === source).length;
       },
     },
+    sessions: {
+      async installedShops() {
+        return [...shops];
+      },
+    },
     runs: {
       async start(r) {
-        const row: ReconcileRun = { ...r, id: id(), startedAt: new Date(), finishedAt: null, checked: 0, recovered: 0, status: "running", error: null };
+        const row: ReconcileRun = { ...r, id: id(), startedAt: clock(), finishedAt: null, checked: 0, recovered: 0, status: "running", error: null };
         data.runs.push(row);
         return row.id;
       },
       async finish(i, res) {
-        Object.assign(data.runs.find((r) => r.id === i)!, { ...res, error: res.error ?? null, finishedAt: new Date() });
+        Object.assign(data.runs.find((r) => r.id === i)!, { ...res, error: res.error ?? null, finishedAt: clock() });
       },
       async lastCheckpoint(shop) {
         const ok = data.runs.filter((r) => r.shop === shop && r.status === "succeeded" && !r.manual).sort((a, b) => +b.windowTo - +a.windowTo);
@@ -151,5 +158,5 @@ export function memoryStore() {
     data.runs.push({ id: id(), shop, baseline: true, manual: false, windowFrom: null, windowTo: new Date("2026-11-01T00:00:00Z"), startedAt: new Date(), finishedAt: new Date(), checked: 0, recovered: 0, status: "succeeded", error: null });
   };
 
-  return { repos, uow, startTracking, get data() { return data; } };
+  return { repos, uow, startTracking, shops, get data() { return data; } };
 }

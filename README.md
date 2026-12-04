@@ -49,7 +49,7 @@ npx prisma migrate deploy
 shopify app config link                 # see below
 npm run doctor                          # tells you what's still missing
 shopify app dev                         # terminal 1: installs the app on your dev store. Wait until it is ready
-npm run worker                          # terminal 2: start only after the app is ready
+npm run worker                          # terminal 2: start only after the app is ready. Reads the project's .env file for the app keys
 ```
 
 Start the app first and wait for it to be ready, then start the worker. Starting the worker first
@@ -62,7 +62,7 @@ failures. Each one names the next step.
 
 Then, in your store admin, open the Receipts app:
 
-1. On the **Changes** page, click **Start tracking**. The app saves how your products look now. It writes no change rows.
+1. On the **Changes** page, click **Start tracking**. The app saves how your products look now. It writes no change rows. From then on the worker also runs a store check every 15 minutes, so anything Shopify failed to tell us, including deleted products, shows up on its own.
 2. Change a product's price, title, status or tags. The change appears in a few seconds. Its **Source** says **Live update**.
 3. Click a row to open its evidence page. It has **What changed**, **How we know**, and **Technical details**
    (collapsed: delivery id, subscription, attempts, repeats ignored, and the stored payload).
@@ -124,7 +124,7 @@ The Events body shape and the delete payload were checked against live deliverie
 - **The first baseline has a small gap.** A product created in the few seconds while "Start tracking" is still running may not get a "Product created" row.
 - **Deletes found by a store check are double-checked, and capped.** A store check lists every product ID and looks up each missing one directly, because a wrong "deleted" can't be undone. If more than half of your products (and at least 5) look deleted at once, it logs nothing and says so, since that is more likely a bad response than a real mass delete; the rest of the store check still counts. If they really were deleted, run `npm run reconcile -- --allow-mass-delete`. A problem with the delete check never blocks the rest of the store check, and the next one tries again. Only whole products are swept: a variant removed on its own isn't tracked.
 - **Large payloads are marked failed.** An update with `payload_url` is not read. A store check picks up the state later.
-- **Store checks run on demand**, from the button or `npm run reconcile`. There is no schedule.
+- **Scheduled store checks run inside the worker.** They need the worker to be running, they only start for shops where you've clicked "Start tracking", and they run every 15 minutes (`STORE_CHECK_MINUTES`, `0` turns them off). A check runs beside the delivery queue, so a slow one never holds up live updates, and each check is given up on after 10 minutes. A mistyped value falls back to 15 with a warning instead of switching checks off.
 - **One worker, SQLite.** Fine for one dev store. More traffic would need Postgres and more workers.
 - **Limited browser testing.** The three pages shown above were opened in a real store admin. Paging and the admin links were not tested there.
 
@@ -133,20 +133,17 @@ The Events body shape and the delete payload were checked against live deliverie
 Everything above works today. This is what I'd build next, in order, and why. Each item comes from a limit
 listed above or something the live tests showed. None of it is built yet.
 
-1. **Scheduled store checks.** An edit made while the app was offline was not redelivered after 28 minutes,
-   and only a store check recovered it (`docs/learn/findings.md`). A schedule (say every 15 minutes) would
-   close that gap without anyone clicking a button.
-2. **Read large updates.** Updates that arrive with a `payload_url` are marked failed today. Downloading and
+1. **Read large updates.** Updates that arrive with a `payload_url` are marked failed today. Downloading and
    applying them, with a size limit, would make those updates normal.
-3. **Run it for real.** Postgres instead of SQLite, several workers claiming rows with `SKIP LOCKED`, and hosting
+2. **Run it for real.** Postgres instead of SQLite, several workers claiming rows with `SKIP LOCKED`, and hosting
    with monitoring. The layers in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) are built so this swap
    touches only the repository layer.
-4. **Test the claim against classic webhooks.** Send the same edits through Events and classic webhooks and
+3. **Test the claim against classic webhooks.** Send the same edits through Events and classic webhooks and
    compare how often each duplicates, reorders or drops an update. That would turn "Events needs a store check as
    a safety net" from a design choice into a measured result.
-5. **Spot bulk edits.** Flag when many products change at once (for example 10 or more in a minute), which is the
+4. **Spot bulk edits.** Flag when many products change at once (for example 10 or more in a minute), which is the
    moment a merchant most wants a trustworthy log.
-6. **Order same-second edits by delivery time.** Closes the same-second limit above: today two edits in one second
+5. **Order same-second edits by delivery time.** Closes the same-second limit above: today two edits in one second
    can be applied out of order until the next store check.
 
 **Not planned:** revert or any write access, and crawling other stores. The app stays read-only on purpose.

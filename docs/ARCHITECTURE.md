@@ -48,6 +48,10 @@ or build a single service with fakes.
 | Load "before", run the rules, save state and change rows | Service + Domain | `services/change-recorder.server.ts` → `domain/apply-state.ts` |
 | Commit everything or nothing | Repository | `repositories/index.server.ts` (`prismaUnitOfWork`) |
 
+A scheduler (`services/store-check-scheduler.service.server.ts`, started by the worker) decides when each installed
+shop is due and calls the same reconcile service. It never starts tracking for a shop, and it skips one that was
+checked recently, by the schedule or by the button.
+
 Reconcile follows the same path from `services/reconcile.service.server.ts`, with `clients/shopify-catalog.server.ts`
 providing the snapshots. It ends in the same `change-recorder`, so the two paths can't disagree.
 
