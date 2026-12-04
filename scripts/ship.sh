@@ -29,6 +29,7 @@ for cand in "${SHIP_REPO:-}" "$origin_repo" "$badge_repo"; do
   [ -n "$cand" ] || continue
   for _ in $(seq 6); do
     id=$(gh api "repos/$cand/actions/runs?head_sha=$sha&per_page=1" --jq '.workflow_runs[0].id // empty' 2>/dev/null || true)
+    [[ "$id" =~ ^[0-9]+$ ]] || id=""   # an error body from a renamed repo's path is not a run id
     [ -n "$id" ] && break
     sleep 5
   done
