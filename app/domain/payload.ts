@@ -18,6 +18,9 @@ type Json = Record<string, unknown>;
 
 const PRODUCT_GID = /gid:\/\/shopify\/Product\/\d+/;
 
+/** A well-formed product id, the only kind worth asking the store about. */
+export const isProductGid = (gid: string): boolean => /^gid:\/\/shopify\/Product\/\d+$/.test(gid);
+
 export function snapshotsFromDelivery(handle: string, rawBody: string): Snapshot[] {
   let parsed: unknown;
   try {

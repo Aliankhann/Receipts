@@ -42,6 +42,11 @@ export function fakeApi(store: FakeStore, opts: FakeOpts = {}): FakeApi {
       if (opts.throttleAsThrow) throw new Error("429 Too Many Requests");
       return { errors: [{ message: "Throttled", extensions: { code: "THROTTLED" } }] };
     }
+    if (query.includes("nodes(ids")) {
+      // The delete sweep's direct look-up: ids that no longer exist come back as null.
+      const known = new Set(store.products.map((p) => p.id));
+      return { data: { nodes: (vars.ids as string[]).map((id) => (known.has(id) ? { id } : null)) } };
+    }
     const kind = query.includes("productVariants") ? "productVariants" : "products";
     const all = (kind === "products" ? store.products : store.variants) as unknown[];
     const start = vars.after ? Number(vars.after) : 0;

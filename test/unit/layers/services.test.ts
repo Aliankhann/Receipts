@@ -22,8 +22,27 @@ function setup() {
     m,
     inbox: createInboxService({ deliveries: m.repos.deliveries, logger }),
     processor: createDeliveryProcessor({ uow: m.uow, deliveries: m.repos.deliveries, logger }),
-    reconcile: createReconcileService({ uow: m.uow, runs: m.repos.runs, logger }),
+    reconcile: createReconcileService({ uow: m.uow, runs: m.repos.runs, states: m.repos.states, logger }),
     changes: createChangesService(m.repos),
+  };
+}
+
+
+/** A fake store: `changedSince` as given, every id in `inStore` listed, and `existing` answering from `alive`
+ *  (default: exactly the ids in `inStore`, like a real store, so a false "deleted" shows up in tests). */
+function fakeCatalog(
+  changedSince: Catalog["changedSince"],
+  opts: { inStore?: string[]; alive?: (ids: string[]) => string[] } = {},
+): Catalog {
+  return {
+    changedSince,
+    async *listProductIds() {
+      yield opts.inStore ?? [P];
+    },
+    async existing(ids) {
+      const known = opts.alive ? opts.alive(ids) : ids.filter((g) => (opts.inStore ?? [P]).includes(g));
+      return new Set(known);
+    },
   };
 }
 
@@ -127,7 +146,7 @@ describe("live updates before and after \"Start tracking\"", () => {
     const { inbox, processor, reconcile, m } = setup();
     await inbox.receive(rename("Tee", "2026-11-28T12:00:10Z")); // before tracking: stored quietly
     await processor.drain();
-    const catalog: Catalog = { async *changedSince() { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T12:30:00Z", fields: { title: "Top" }, productTitle: "Top" }]; } };
+    const catalog = fakeCatalog(async function* () { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T12:30:00Z", fields: { title: "Top" }, productTitle: "Top" } as Snapshot]; });
     const r = await reconcile.run(SHOP, catalog, { now: new Date("2026-11-28T13:00:00Z") });
     expect([r.baseline, r.recovered]).toEqual([true, 0]);
     expect(m.data.changes).toHaveLength(0);
@@ -136,7 +155,7 @@ describe("live updates before and after \"Start tracking\"", () => {
 
   it("a manual --since store check before any baseline logs nothing as created", async () => {
     const { reconcile, m } = setup();
-    const catalog: Catalog = { async *changedSince() { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T13:30:00Z", fields: { title: "Old product" }, productTitle: "Old product" }]; } };
+    const catalog = fakeCatalog(async function* () { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T13:30:00Z", fields: { title: "Old product" }, productTitle: "Old product" } as Snapshot]; });
     const r = await reconcile.run(SHOP, catalog, { since: new Date("2026-11-28T00:00:00Z"), now: new Date("2026-11-28T14:00:00Z") });
     expect(r.status).toBe("succeeded");
     expect(m.data.changes).toHaveLength(0);
@@ -145,8 +164,8 @@ describe("live updates before and after \"Start tracking\"", () => {
 
   it("a store check still treats an unseen product as new, once a checkpoint exists", async () => {
     const { reconcile, m } = setup();
-    const cat = (title: string): Catalog => ({ async *changedSince() { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T13:30:00Z", fields: { title }, productTitle: title }]; } });
-    await reconcile.run(SHOP, { async *changedSince() { yield []; } }, { now: new Date("2026-11-28T13:00:00Z") }); // baseline with nothing in it
+    const cat = (title: string): Catalog => fakeCatalog(async function* () { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T13:30:00Z", fields: { title }, productTitle: title }]; });
+    await reconcile.run(SHOP, fakeCatalog(async function* () { yield []; }), { now: new Date("2026-11-28T13:00:00Z") }); // baseline with nothing in it
     await reconcile.run(SHOP, cat("Made while offline"));
     expect(m.data.changes.map((c) => [c.field, c.source])).toEqual([["created", "reconcile"]]);
   });
@@ -158,13 +177,13 @@ describe("ReconcileService (fake Catalog)", () => {
     const since: Array<Date | null> = [];
     return {
       since,
-      async *changedSince(s) {
+      ...fakeCatalog(async function* (s) {
         since.push(s);
         for (let i = 0; i < pages.length; i++) {
           if (i === failAt) throw new Error("network down");
           yield pages[i];
         }
-      },
+      }),
     };
   };
 
@@ -210,6 +229,136 @@ describe("ReconcileService (fake Catalog)", () => {
     const r = await reconcile.run(SHOP, catalog([[], []], 1), { now: new Date("2026-11-28T14:00:00Z") });
     expect(r.status).toBe("failed");
     expect((await reconcile.lastCheckpoint(SHOP))?.toISOString()).toBe("2026-11-28T13:00:00.000Z");
+  });
+});
+
+describe("ReconcileService delete sweep (fake Catalog)", () => {
+  const gid = (n: number) => `gid://shopify/Product/${n}`;
+  const snap = (n: number, title = `Product ${n}`): Snapshot => ({ kind: "product", gid: gid(n), productGid: gid(n), updatedAt: "2026-11-28T12:00:00Z", fields: { title }, productTitle: title });
+
+  /** Baseline `held` products, then return the service and a helper to run a normal store check against a fake store. */
+  async function held(n: number) {
+    const ctx = setup();
+    const all = Array.from({ length: n }, (_, i) => i + 1);
+    await ctx.reconcile.run(SHOP, fakeCatalog(async function* () { yield all.map((i) => snap(i)); }, { inStore: all.map(gid) }), { now: new Date("2026-11-28T13:00:00Z") });
+    const check = (inStore: number[], alive: number[] = inStore) =>
+      ctx.reconcile.run(SHOP, fakeCatalog(async function* () { yield []; }, { inStore: inStore.map(gid), alive: (ids) => ids.filter((g) => alive.map(gid).includes(g)) }));
+    return { ...ctx, check };
+  }
+
+  it("logs a product that is gone from the store, once, with the store check as its source", async () => {
+    const { check, m } = await held(3);
+    const r = await check([1, 3]); // product 2 is gone
+    expect(r).toMatchObject({ status: "succeeded", recovered: 1 });
+    expect(m.data.changes.map((c) => [c.field, c.gid, c.oldValue, c.source, c.reconcileRunId])).toEqual([["deleted", gid(2), "Product 2", "reconcile", r.runId]]);
+    expect((await check([1, 3])).recovered).toBe(0); // second run: already deleted
+    expect(m.data.changes).toHaveLength(1);
+  });
+
+  it("does not trust the listing alone: a product the direct look-up still finds is not logged as deleted", async () => {
+    const { check, m } = await held(3);
+    const r = await check([1, 3], [1, 2, 3]); // missing from the listing, but exists when asked directly
+    expect(r).toMatchObject({ status: "succeeded", recovered: 0 });
+    expect(m.data.changes).toHaveLength(0);
+    expect((await m.repos.states.liveProductGids(SHOP)).sort()).toEqual([gid(1), gid(2), gid(3)]);
+  });
+
+  it("a product created while the listing ran (held now, absent from the listing) survives the double-check", async () => {
+    const { reconcile, m, inbox, processor } = await held(1);
+    m.startTracking(SHOP);
+    const catalog = fakeCatalog(async function* () { yield []; }, { inStore: [gid(1)], alive: (ids) => ids });
+    const asked: string[][] = [];
+    const lookUp = catalog.existing;
+    catalog.existing = async (ids) => { asked.push(ids); return lookUp(ids); };
+    const list = catalog.listProductIds;
+    catalog.listProductIds = async function* () {
+      yield* list();
+      // a create delivery is processed after the listing finished but before we read what we hold
+      await inbox.receive(delivery(productBody({ id: gid(9), title: "Brand new", updatedAt: "2026-11-28T14:00:00Z" }, "product_created"), "product_created"));
+      await processor.drain();
+    };
+    const r = await reconcile.run(SHOP, catalog);
+    expect(r.status).toBe("succeeded");
+    expect(asked).toEqual([[gid(9)]]); // it WAS a candidate (held after the listing), and the look-up is what saved it
+    expect(m.data.changes.filter((c) => c.field === "deleted")).toHaveLength(0);
+    expect(await m.repos.states.liveProductGids(SHOP)).toContain(gid(9));
+  });
+
+  it("won't log most of the catalog as deleted at once: the check still succeeds and the checkpoint moves, but it says so", async () => {
+    const { check, reconcile, m } = await held(10);
+    const r = await check([1, 2, 3]); // 7 of 10 look deleted, and all confirmed gone
+    expect(r.status).toBe("succeeded");
+    expect(r.sweepNote).toMatch(/delete check skipped: 7 of 10 tracked products look deleted.*--allow-mass-delete/);
+    expect(m.data.runs.find((x) => x.id === r.runId)?.error).toMatch(/delete check skipped/);
+    expect(m.data.changes).toHaveLength(0);
+    expect((await m.repos.states.liveProductGids(SHOP)).length).toBe(10);
+    expect((await reconcile.lastCheckpoint(SHOP))?.getTime()).toBeGreaterThan(new Date("2026-11-28T13:00:00Z").getTime());
+  });
+
+  it("with allowMassDelete the same check logs them, once", async () => {
+    const { reconcile, m, check } = await held(10);
+    const catalog = fakeCatalog(async function* () { yield []; }, { inStore: [gid(1), gid(2), gid(3)] });
+    const r = await reconcile.run(SHOP, catalog, { allowMassDelete: true });
+    expect(r).toMatchObject({ status: "succeeded", recovered: 7 });
+    expect(r.sweepNote).toBeUndefined();
+    expect(m.data.changes.filter((c) => c.field === "deleted")).toHaveLength(7);
+    expect((await check([1, 2, 3])).recovered).toBe(0);
+  });
+
+  it("a product id that isn't a well-formed Shopify product id is never asked about", async () => {
+    const { check, m } = await held(2);
+    await m.repos.states.save(SHOP, { gid: "not-a-gid", kind: "product", productGid: "not-a-gid" }, { fields: { title: "Odd" }, sourceUpdatedAt: null, deletedAt: null });
+    const r = await check([1, 2]);
+    expect(r).toMatchObject({ status: "succeeded", recovered: 0 });
+    expect(r.sweepNote).toBeUndefined();
+    expect((await m.repos.states.get(SHOP, "not-a-gid"))?.deletedAt).toBeNull();
+  });
+
+  it("allows a few deletes in a big store, and any number in a tiny one", async () => {
+    const big = await held(12);
+    expect((await big.check([6, 7, 8, 9, 10, 11, 12])).recovered).toBe(5); // 5 of 12: not more than half
+    const tiny = await held(2);
+    expect((await tiny.check([])).recovered).toBe(2); // under the minimum, so a small store can lose everything
+  });
+
+  it("the first run (baseline) never sweeps", async () => {
+    const { reconcile, m } = setup();
+    const r = await reconcile.run(SHOP, fakeCatalog(async function* () { yield [snap(1)]; }, { inStore: [] }), { now: new Date("2026-11-28T13:00:00Z") });
+    expect(r).toMatchObject({ baseline: true, status: "succeeded", recovered: 0 });
+    expect(m.data.changes).toHaveLength(0);
+  });
+
+  it("a product already recorded as deleted by a live update isn't logged again", async () => {
+    const { check, inbox, processor, m } = await held(2);
+    await inbox.receive(delivery(JSON.stringify({ topic: "Product", action: "delete", handle: "product_deleted", query_variables: { productId: gid(2) } }), "product_deleted"));
+    await processor.drain();
+    expect(m.data.changes.filter((c) => c.field === "deleted")).toHaveLength(1);
+    expect((await check([1])).recovered).toBe(0);
+    expect(m.data.changes.filter((c) => c.field === "deleted")).toHaveLength(1);
+  });
+
+  it("a failure while listing or looking up skips the delete check only: the store check still succeeds, and the next run tries again", async () => {
+    const { reconcile, m, check } = await held(3);
+    const boom = fakeCatalog(async function* () { yield []; });
+    boom.listProductIds = () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error("network down")) }) });
+    const r = await reconcile.run(SHOP, boom);
+    expect(r).toMatchObject({ status: "succeeded", sweepNote: "delete check skipped: network down" });
+    expect(m.data.changes).toHaveLength(0);
+    expect((await check([1, 3])).recovered).toBe(1); // next run: product 2 is found gone
+  });
+
+  it("a failure in the main pass still fails the run and keeps the checkpoint", async () => {
+    const { reconcile } = await held(2);
+    const r = await reconcile.run(SHOP, { ...fakeCatalog(async function* () { yield []; }), changedSince: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error("main pass down")) }) }) });
+    expect(r).toMatchObject({ status: "failed", error: "main pass down" });
+    expect((await reconcile.lastCheckpoint(SHOP))?.toISOString()).toBe("2026-11-28T13:00:00.000Z");
+  });
+
+  it("only this shop's products are swept", async () => {
+    const { check, m } = await held(2);
+    await m.repos.states.save("other.myshopify.com", { gid: gid(2), kind: "product", productGid: gid(2) }, { fields: { title: "Theirs" }, sourceUpdatedAt: null, deletedAt: null });
+    await check([1]); // product 2 is gone from OUR store
+    expect((await m.repos.states.get("other.myshopify.com", gid(2)))?.deletedAt).toBeNull();
   });
 });
 

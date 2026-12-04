@@ -19,7 +19,7 @@ export function createServices(db: PrismaClient, opts: { logger?: Logger } = {})
     repos,
     inbox: createInboxService({ deliveries: repos.deliveries, logger }),
     processor: createDeliveryProcessor({ uow, deliveries: repos.deliveries, logger }),
-    reconcile: createReconcileService({ uow, runs: repos.runs, logger }),
+    reconcile: createReconcileService({ uow, runs: repos.runs, states: repos.states, logger }),
     changes: createChangesService(repos),
   };
 }

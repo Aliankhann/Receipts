@@ -10,6 +10,8 @@ export interface EntityRef {
 export interface EntityStateRepository {
   get(shop: string, gid: string): Promise<StoredState | null>;
   save(shop: string, ref: EntityRef, state: StoredState): Promise<void>;
+  /** Gids of the products we hold and haven't seen deleted. */
+  liveProductGids(shop: string): Promise<string[]>;
   /** Last known title of a product, for labelling change rows. */
   titleOf(shop: string, productGid: string): Promise<string | null>;
   /** Test/chaos helper: overwrite one stored state. */
@@ -36,6 +38,11 @@ export function entityStateRepository(db: Db): EntityStateRepository {
         create: { shop, gid: ref.gid, ...data },
         update: data,
       });
+    },
+
+    async liveProductGids(shop) {
+      const rows = await db.entityState.findMany({ where: { shop, kind: "product", deletedAt: null }, select: { gid: true } });
+      return rows.map((r) => r.gid);
     },
 
     async titleOf(shop, productGid) {

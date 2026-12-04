@@ -85,7 +85,14 @@ export default function Evidence() {
               Shopify sent this update {sent} {sent === 1 ? "time" : "times"}; we kept one.
             </s-text>
           )}
-          {run && !d && (
+          {run && !d && c.field === "deleted" && (
+            <s-text>
+              Found during a store check at {formatTime(run.windowTo)}. Shopify didn&apos;t send us a delete update
+              (for example, if the app was offline). When we compared your store&apos;s product list with our records, this
+              product wasn&apos;t there, and a direct look-up confirmed it&apos;s gone.
+            </s-text>
+          )}
+          {run && !d && c.field !== "deleted" && (
             <s-text>
               Found during a store check at {formatTime(run.windowTo)}. Shopify didn&apos;t send us an update for this
               change (for example, if the app was offline), so when we checked your store we saw it no longer matched

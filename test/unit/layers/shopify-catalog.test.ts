@@ -36,3 +36,70 @@ describe("Shopify catalog client (fake GraphQL)", () => {
     await expect(it.next()).rejects.toThrow(/Access denied/);
   });
 });
+
+describe("Shopify catalog client: delete sweep calls", () => {
+  const gidOf = (n: number) => `gid://shopify/Product/${n}`;
+
+  it("lists every product id, paging 250 at a time, with no date filter", async () => {
+    const calls: Array<Record<string, unknown>> = [];
+    const gql: GraphQL = async (_q, v = {}) => {
+      calls.push(v);
+      const second = v.after === "c1";
+      return { data: { products: { nodes: second ? [{ id: gidOf(3) }] : [{ id: gidOf(1) }, { id: gidOf(2) }], pageInfo: { hasNextPage: !second, endCursor: second ? null : "c1" } } } };
+    };
+    const pages: string[][] = [];
+    for await (const p of createShopifyCatalog(gql, noSleep).listProductIds()) pages.push(p);
+    expect(pages).toEqual([[gidOf(1), gidOf(2)], [gidOf(3)]]);
+    expect(calls.map((c) => [c.first, c.after])).toEqual([[250, null], [250, "c1"]]);
+    expect(calls.every((c) => !("query" in c))).toBe(true);
+  });
+
+  it("existing() returns only the ids that still exist (missing ones come back null) and chunks 250 at a time", async () => {
+    const sizes: number[] = [];
+    const gql: GraphQL = async (_q, v = {}) => {
+      const ids = v.ids as string[];
+      sizes.push(ids.length);
+      return { data: { nodes: ids.map((id) => (Number(id.split("/").pop()) % 2 === 0 ? { id } : null)) } };
+    };
+    const ids = Array.from({ length: 300 }, (_, i) => gidOf(i + 1));
+    const found = await createShopifyCatalog(gql, noSleep).existing(ids);
+    expect(sizes).toEqual([250, 50]);
+    expect(found.size).toBe(150);
+    expect(found.has(gidOf(2))).toBe(true);
+    expect(found.has(gidOf(1))).toBe(false);
+  });
+
+  it("existing() with nothing to ask makes no call; a throttled look-up is retried; a bad response is an error", async () => {
+    let n = 0;
+    const gql: GraphQL = async () => {
+      if (n++ === 0) return { errors: [{ message: "Throttled", extensions: { code: "THROTTLED" } }] };
+      return { data: { nodes: [{ id: gidOf(1) }] } };
+    };
+    const c = createShopifyCatalog(gql, noSleep);
+    expect((await c.existing([])).size).toBe(0);
+    expect(n).toBe(0);
+    expect([...(await c.existing([gidOf(1)]))]).toEqual([gidOf(1)]);
+    expect(n).toBe(2);
+    await expect(createShopifyCatalog(async () => ({ data: {} }), noSleep).existing([gidOf(1)])).rejects.toThrow(/no nodes/);
+  });
+
+  it("existing() refuses answers it can't trust instead of reading them as 'deleted'", async () => {
+    const two = [gidOf(1), gidOf(2)];
+    const ask = (nodes: unknown) => createShopifyCatalog(async () => ({ data: { nodes } as never }), noSleep).existing(two);
+    await expect(ask([])).rejects.toThrow(/asked about 2 products, got 0 answers/); // truncated or filtered response
+    await expect(ask([{ id: gidOf(1) }])).rejects.toThrow(/got 1 answers/);
+    await expect(ask([{ id: gidOf(1) }, {}])).rejects.toThrow(/unexpected answer for gid:\/\/shopify\/Product\/2/); // a node that isn't a product
+    await expect(ask([{ id: gidOf(2) }, { id: gidOf(1) }])).rejects.toThrow(/unexpected answer/); // wrong order or id
+    expect([...(await ask([{ id: gidOf(1) }, null]))]).toEqual([gidOf(1)]); // only an explicit null means "not there"
+  });
+
+  it("a page that says there is more but gives no cursor is an error, never a quietly short listing", async () => {
+    const gql: GraphQL = async () => ({ data: { products: { nodes: [{ id: gidOf(1) }], pageInfo: { hasNextPage: true, endCursor: null } } } });
+    const ids = createShopifyCatalog(gql, noSleep).listProductIds()[Symbol.asyncIterator]();
+    expect((await ids.next()).value).toEqual([gidOf(1)]);
+    await expect(ids.next()).rejects.toThrow(/more but gave no cursor/);
+    const changed = createShopifyCatalog(gql, noSleep).changedSince(null)[Symbol.asyncIterator]();
+    await changed.next();
+    await expect(changed.next()).rejects.toThrow(/more but gave no cursor/);
+  });
+});

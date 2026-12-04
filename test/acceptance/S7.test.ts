@@ -58,8 +58,9 @@ describe("S7 acceptance", () => {
     const r = await reconcile(db, SHOP, api, { ...noSleep, now: T1 });
     expect(OVERLAP_MS).toBe(300_000);
     expect(r.windowFrom?.toISOString()).toBe("2026-11-28T12:55:00.000Z");
-    expect(api.calls).toHaveLength(2);
-    for (const c of api.calls) expect(c.vars.query).toBe("updated_at:>='2026-11-28T12:55:00.000Z'");
+    const windowed = api.calls.filter((c) => c.vars.query !== undefined); // the delete sweep's id listing has no window
+    expect(windowed).toHaveLength(2);
+    for (const c of windowed) expect(c.vars.query).toBe("updated_at:>='2026-11-28T12:55:00.000Z'");
   });
 
   it("AC-7.5 a throttled response is retried with exponential backoff and the run still succeeds", async () => {
@@ -215,13 +216,19 @@ describe("S7 break", () => {
     expect((await changes()).map((c) => c.field)).toEqual(["deleted"]);
   });
 
-  it("a product that disappears from the API (deleted) is simply not reported by reconcile (known gap) and does not crash", async () => {
+  it("a product deleted in the store is logged once by the delete sweep, with the store check as its source", async () => {
     const s = baseStore();
     await reconcile(db, SHOP, fakeApi(s), { ...noSleep, now: T0 });
     s.products = [];
     s.variants = [];
     const r = await reconcile(db, SHOP, fakeApi(s), { ...noSleep, now: T1 });
-    expect(r).toMatchObject({ status: "succeeded", recovered: 0 });
+    expect(r).toMatchObject({ status: "succeeded", recovered: 1 });
+    const rows = await changes();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ field: "deleted", source: "reconcile", reconcileRunId: r.runId, oldValue: "Alpine Mug" });
+    const again = await reconcile(db, SHOP, fakeApi(s), { ...noSleep, now: new Date(T1.getTime() + 60_000) });
+    expect(again.recovered).toBe(0);
+    expect(await changes()).toHaveLength(1);
   });
 
   it("a brand-new product and variant after the baseline give a created change and a price change with old null", async () => {

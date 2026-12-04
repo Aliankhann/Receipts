@@ -228,10 +228,12 @@ async function missedDelivery(): Promise<string> {
   await send(productBody(p, "Before title", at(0)), "product_created", wid("miss"));
   await drain();
   const updatedAt = new Date();
-  const fake: GraphQL = async (query) =>
-    query.includes("productVariants")
-      ? { data: { productVariants: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } } }
-      : { data: { products: { nodes: [{ id: p, title: "Edited while offline", status: "ACTIVE", tags: ["chaos"], updatedAt: updatedAt.toISOString() }], pageInfo: { hasNextPage: false, endCursor: null } } } };
+  const fake: GraphQL = async (query, vars) =>
+    query.includes("nodes(ids")
+      ? { data: { nodes: ((vars?.ids as string[]) ?? []).map((id) => ({ id })) } } // the delete sweep's look-up: everything still exists
+      : query.includes("productVariants")
+        ? { data: { productVariants: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } } }
+        : { data: { products: { nodes: [{ id: p, title: "Edited while offline", status: "ACTIVE", tags: ["chaos"], updatedAt: updatedAt.toISOString() }], pageInfo: { hasNextPage: false, endCursor: null } } } };
   // The store moved on; our stored state is still "Before title" at an older version.
   return runMissed(SHOP, p, updatedAt, fake, "simulated Admin API");
 }

@@ -34,8 +34,14 @@ export default function Changes() {
     if (!r) return;
     if (r.status === "failed") shopify.toast.show(`Store check failed: ${r.error}`, { isError: true });
     else if (r.baseline) shopify.toast.show(`Tracking started: ${r.checked} products and variants saved`);
-    else if (r.recovered === 0) shopify.toast.show("Store checked: nothing missed");
-    else shopify.toast.show(`Store checked: found ${r.recovered} ${r.recovered === 1 ? "change" : "changes"} we'd missed`);
+    else {
+      const note = r.sweepNote ? ` Note: ${r.sweepNote}.` : ""; // the check worked, but the look for deleted products didn't
+      shopify.toast.show(
+        r.recovered === 0
+          ? `Store checked: nothing missed.${note}`
+          : `Store checked: found ${r.recovered} ${r.recovered === 1 ? "change" : "changes"} we'd missed.${note}`,
+      );
+    }
   }, [fetcher.data, shopify]);
 
   const filterHref = (key: "field" | "source" | "before", value: string | null) => {

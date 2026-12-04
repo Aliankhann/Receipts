@@ -82,7 +82,9 @@ first. A bad signature gets a 401 and nothing is stored. A good delivery is save
 The worker takes the oldest pending delivery and applies it in one database transaction. That writes
 the change rows and the new state, and marks the delivery done. An older `updatedAt` counts as stale,
 and a deleted product stays deleted. A store check feeds Admin API results through the same apply step,
-so both paths give the same answer. The rules live in [`app/domain/apply-state.ts`](app/domain/apply-state.ts).
+so both paths give the same answer. A store check also catches deletes that Shopify never told us about: it
+compares every product ID in the store with the products we hold, then looks up each missing one directly
+before logging it as deleted. The rules live in [`app/domain/apply-state.ts`](app/domain/apply-state.ts).
 More detail is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/learn/`](docs/learn).
 
 ## Proving it works
@@ -120,7 +122,7 @@ The Events body shape and the delete payload were checked against live deliverie
 - **Fast edits can merge.** Shopify's live update reads the product when it sends the update. If a price goes 10 → 12 → 15 quickly, the log may show only 10 → 15. Not tested here.
 - **Two edits in the same second can be applied out of order.** Shopify's timestamps are whole seconds. If two edits to one item land in the same second and their updates arrive in the wrong order, the log can end one step behind. A later store check corrects the stored value. Ordering ties by delivery time would remove this.
 - **The first baseline has a small gap.** A product created in the few seconds while "Start tracking" is still running may not get a "Product created" row.
-- **Deleted products are seen only through live updates.** A store check reads products updated since the last check, so it can't see a delete. Only the delete update records it.
+- **Deletes found by a store check are double-checked, and capped.** A store check lists every product ID and looks up each missing one directly, because a wrong "deleted" can't be undone. If more than half of your products (and at least 5) look deleted at once, it logs nothing and says so, since that is more likely a bad response than a real mass delete; the rest of the store check still counts. If they really were deleted, run `npm run reconcile -- --allow-mass-delete`. A problem with the delete check never blocks the rest of the store check, and the next one tries again. Only whole products are swept: a variant removed on its own isn't tracked.
 - **Large payloads are marked failed.** An update with `payload_url` is not read. A store check picks up the state later.
 - **Store checks run on demand**, from the button or `npm run reconcile`. There is no schedule.
 - **One worker, SQLite.** Fine for one dev store. More traffic would need Postgres and more workers.
@@ -134,18 +136,18 @@ listed above or something the live tests showed. None of it is built yet.
 1. **Scheduled store checks.** An edit made while the app was offline was not redelivered after 28 minutes,
    and only a store check recovered it (`docs/learn/findings.md`). A schedule (say every 15 minutes) would
    close that gap without anyone clicking a button.
-2. **A delete sweep.** A store check can't see deleted products, so today only the live delete update records
-   them. The sweep would compare the product IDs we hold with the store and log any that are gone.
-3. **Read large updates.** Updates that arrive with a `payload_url` are marked failed today. Downloading and
+2. **Read large updates.** Updates that arrive with a `payload_url` are marked failed today. Downloading and
    applying them, with a size limit, would make those updates normal.
-4. **Run it for real.** Postgres instead of SQLite, several workers claiming rows with `SKIP LOCKED`, and hosting
+3. **Run it for real.** Postgres instead of SQLite, several workers claiming rows with `SKIP LOCKED`, and hosting
    with monitoring. The layers in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) are built so this swap
    touches only the repository layer.
-5. **Test the claim against classic webhooks.** Send the same edits through Events and classic webhooks and
+4. **Test the claim against classic webhooks.** Send the same edits through Events and classic webhooks and
    compare how often each duplicates, reorders or drops an update. That would turn "Events needs a store check as
    a safety net" from a design choice into a measured result.
-6. **Spot bulk edits.** Flag when many products change at once (for example 10 or more in a minute), which is the
+5. **Spot bulk edits.** Flag when many products change at once (for example 10 or more in a minute), which is the
    moment a merchant most wants a trustworthy log.
+6. **Order same-second edits by delivery time.** Closes the same-second limit above: today two edits in one second
+   can be applied out of order until the next store check.
 
 **Not planned:** revert or any write access, and crawling other stores. The app stays read-only on purpose.
 

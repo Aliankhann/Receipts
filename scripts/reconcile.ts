@@ -1,4 +1,4 @@
-// npm run reconcile [-- --shop example.myshopify.com] [-- --since 2026-11-28T00:00:00Z]
+// npm run reconcile [-- --shop example.myshopify.com] [-- --since 2026-11-28T00:00:00Z] [-- --allow-mass-delete]
 // Read-only: pages products and variants updated since the last checkpoint.
 // First run (no checkpoint) is a baseline snapshot that writes no change rows.
 import prisma from "../app/db.server";
@@ -18,10 +18,12 @@ async function main() {
   const since = arg("since");
   const { admin } = await unauthenticated.admin(shop); // offline session, refreshes expiring tokens
   const catalog = createShopifyCatalog(graphqlFromAdmin(admin));
-  const r = await services.reconcile.run(shop, catalog, since ? { since: new Date(since) } : {});
+  const allowMassDelete = process.argv.includes("--allow-mass-delete");
+  const r = await services.reconcile.run(shop, catalog, { ...(since ? { since: new Date(since) } : {}), allowMassDelete });
   console.log(
     `[reconcile] run ${r.runId} ${r.status}${r.baseline ? " (baseline)" : ""}: checked ${r.checked}, recovered ${r.recovered}, window ${r.windowFrom?.toISOString() ?? "start"} → ${r.windowTo.toISOString()}${r.error ? `, error: ${r.error}` : ""}`,
   );
+  if (r.sweepNote) console.log(`[reconcile] ${r.sweepNote}`);
   await prisma.$disconnect();
   process.exit(r.status === "succeeded" ? 0 : 1);
 }

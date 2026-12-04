@@ -83,6 +83,9 @@ export function memoryStore() {
       async save(shop, ref, state) {
         data.states.set(key(shop, ref.gid), { kind: ref.kind, productGid: ref.productGid, state: { ...state, fields: { ...state.fields } } });
       },
+      async liveProductGids(shop) {
+        return [...data.states].filter(([k, v]) => k.startsWith(`${shop}|`) && v.kind === "product" && !v.state.deletedAt).map(([k]) => k.slice(shop.length + 1));
+      },
       async titleOf(shop, productGid) {
         return (data.states.get(key(shop, productGid))?.state.fields.title as string | undefined) ?? null;
       },
