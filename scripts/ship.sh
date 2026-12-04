@@ -20,14 +20,19 @@ done
 
 git push origin main
 command -v gh >/dev/null || { echo "pushed $sha; gh missing, CHECK CI BY HAND"; exit 2; }
-repo=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
-runs="repos/$repo/actions/runs?head_sha=$sha&per_page=1"
-
-id=""
-for _ in $(seq 12); do
-  id=$(gh api "$runs" --jq '.workflow_runs[0].id // empty' 2>/dev/null || true)
-  [ -n "$id" ] && break
-  sleep 5
+# A renamed repo keeps working for git, but the API path for the old name fails behind the cloud proxy. So try
+# the origin's name first, then the name in the README's CI badge (always the current one).
+origin_repo=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+badge_repo=$(grep -oE 'github\.com/[^/]+/[^/]+/actions/workflows' README.md 2>/dev/null | head -1 | sed -E 's#github\.com/##; s#/actions/workflows##' || true)
+repo=""; id=""
+for cand in "${SHIP_REPO:-}" "$origin_repo" "$badge_repo"; do
+  [ -n "$cand" ] || continue
+  for _ in $(seq 6); do
+    id=$(gh api "repos/$cand/actions/runs?head_sha=$sha&per_page=1" --jq '.workflow_runs[0].id // empty' 2>/dev/null || true)
+    [ -n "$id" ] && break
+    sleep 5
+  done
+  if [ -n "$id" ]; then repo=$cand; break; fi
 done
 [ -n "$id" ] || { echo "no CI run found for $sha"; exit 2; }
 
