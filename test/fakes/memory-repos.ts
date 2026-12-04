@@ -143,5 +143,10 @@ export function memoryStore() {
     },
   };
 
-  return { repos, uow, get data() { return data; } };
+  /** Same as clicking "Start tracking": a finished baseline run, so live updates for new products are logged. */
+  const startTracking = (shop: string) => {
+    data.runs.push({ id: id(), shop, baseline: true, manual: false, windowFrom: null, windowTo: new Date("2026-11-01T00:00:00Z"), startedAt: new Date(), finishedAt: new Date(), checked: 0, recovered: 0, status: "succeeded", error: null });
+  };
+
+  return { repos, uow, startTracking, get data() { return data; } };
 }

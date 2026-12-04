@@ -118,6 +118,8 @@ The Events body shape and the delete payload were checked against live deliverie
 ## Known limits
 
 - **Fast edits can merge.** Shopify's live update reads the product when it sends the update. If a price goes 10 → 12 → 15 quickly, the log may show only 10 → 15. Not tested here.
+- **Two edits in the same second can be applied out of order.** Shopify's timestamps are whole seconds. If two edits to one item land in the same second and their updates arrive in the wrong order, the log can end one step behind. A later store check corrects the stored value. Ordering ties by delivery time would remove this.
+- **The first baseline has a small gap.** A product created in the few seconds while "Start tracking" is still running may not get a "Product created" row.
 - **Deleted products are seen only through live updates.** A store check reads products updated since the last check, so it can't see a delete. Only the delete update records it.
 - **Large payloads are marked failed.** An update with `payload_url` is not read. A store check picks up the state later.
 - **Store checks run on demand**, from the button or `npm run reconcile`. There is no schedule.

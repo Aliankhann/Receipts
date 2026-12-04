@@ -4,7 +4,7 @@ import { type PrismaClient } from "@prisma/client";
 import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, reconcile, drain } from "../helpers/app";
 import { DELIVERY_STATUSES, FIELD_FILTERS, SOURCE_FILTERS, formatValue } from "../../app/ui/format";
 import { fieldsChanged } from "../../app/domain/payload";
-import { freshDb, resetDb } from "../helpers/db";
+import { freshDb, resetDb, startTracking } from "../helpers/db";
 import { SHOP, productBody, variantBody, withHandle } from "../helpers/deliveries";
 import { VG, PG, baseStore, fakeApi, noSleep, sender, t } from "./_util";
 
@@ -12,21 +12,27 @@ let db: PrismaClient;
 let cleanup: () => Promise<void>;
 beforeAll(async () => ({ db, cleanup } = await freshDb("acc-s8")));
 afterAll(() => cleanup());
-beforeEach(() => resetDb(db));
+beforeEach(async () => {
+  await resetDb(db);
+  await startTracking(db, SHOP);
+});
 const send = (...a: Parameters<ReturnType<typeof sender>>) => sender(db)(...a);
 const OTHER = "other.myshopify.com";
 const indexSrc = () => readFileSync("app/routes/app._index.tsx", "utf8");
 const evidenceSrc = () => readFileSync("app/routes/app.changes.$id.tsx", "utf8");
 
+/** Live updates logged while tracking is on. Then the run is forgotten, so a later store check in a test is a baseline. */
 async function seedEvents() {
   await send(productBody({ title: "Mug", updatedAt: t(1) }), "product_created", "e-1");
   await send(productBody({ title: "Mug 2", updatedAt: t(10) }), "product_fields", "e-2");
   await send(productBody({ title: "Mug 2", updatedAt: t(10) }), "product_fields", "e-2"); // dup
   await drain(db);
+  await db.reconcileRun.deleteMany();
 }
 
 describe("S8 acceptance", () => {
   it("AC-8.1 health on an empty DB is all zeros and Never; it counts deliveries, duplicates, stale, failed, recovered", async () => {
+    await db.reconcileRun.deleteMany(); // truly empty: no "Start tracking" yet
     expect(await getHealth(db, SHOP)).toEqual({ deliveries: 0, duplicatesDropped: 0, stale: 0, failed: 0, pending: 0, recovered: 0, lastReconcile: null });
     // UI wiring (route needs Shopify auth, so checked in source): all six tiles and the "Never" fallback.
     const src = indexSrc();
@@ -147,6 +153,7 @@ describe("S8 wording pass", () => {
 describe("S8 break", () => {
   it("shop isolation: health, list and evidence history never leak another shop's rows", async () => {
     await seedEvents();
+    await startTracking(db, OTHER);
     await send(productBody({ title: "Theirs", updatedAt: t(1) }), "product_created", "o-1", { "shopify-shop-domain": OTHER });
     await drain(db);
     expect((await getHealth(db, OTHER)).deliveries).toBe(1);

@@ -4,7 +4,7 @@ import { applyState } from "../../app/domain/apply-state";
 import { normaliseTags, snapshotsFromDelivery } from "../../app/domain/payload";
 import { applySnapshot, drain } from "../helpers/app";
 import { type Snapshot, type StoredState } from "../../app/domain/types";
-import { freshDb, resetDb } from "../helpers/db";
+import { freshDb, resetDb, startTracking } from "../helpers/db";
 import { SHOP, deleteBody, productBody, variantBody } from "../helpers/deliveries";
 import { PG, VG, sender, t } from "./_util";
 
@@ -12,7 +12,10 @@ let db: PrismaClient;
 let cleanup: () => Promise<void>;
 beforeAll(async () => ({ db, cleanup } = await freshDb("acc-s5")));
 afterAll(() => cleanup());
-beforeEach(() => resetDb(db));
+beforeEach(async () => {
+  await resetDb(db);
+  await startTracking(db, SHOP);
+});
 const send = (...a: Parameters<ReturnType<typeof sender>>) => sender(db)(...a);
 
 const prod = (fields: Snapshot["fields"], updatedAt: string | null = t(10)): Snapshot => ({ kind: "product", gid: PG, productGid: PG, updatedAt, fields });

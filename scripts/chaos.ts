@@ -106,6 +106,11 @@ async function main() {
     await drain();
   }
 
+  // The throwaway shop acts like a store where "Start tracking" was already clicked, so live updates are logged.
+  await db.reconcileRun.create({
+    data: { shop: SHOP, baseline: true, windowTo: new Date(), status: "succeeded", finishedAt: new Date() },
+  });
+
   await scenario("1. Duplicate (5 sends)", async () => {
     const p = gid("Product");
     const id = wid("dup");

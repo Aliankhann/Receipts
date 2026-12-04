@@ -1,14 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type PrismaClient } from "@prisma/client";
 import { getEvidence, getHealth, listChanges, listDeliveries, pageChanges, ingestDelivery, drain } from "../helpers/app";
-import { freshDb, resetDb } from "../helpers/db";
+import { freshDb, resetDb, startTracking } from "../helpers/db";
 import { SECRET, SHOP, deliveryHeaders, productBody, withHandle } from "../helpers/deliveries";
 
 let db: PrismaClient;
 let cleanup: () => Promise<void>;
 beforeAll(async () => ({ db, cleanup } = await freshDb("queries")));
 afterAll(() => cleanup());
-beforeEach(() => resetDb(db));
+beforeEach(async () => {
+  await resetDb(db);
+  await startTracking(db, SHOP);
+});
 
 const send = (body: string, handle: string, webhookId?: string) => {
   const rawBody = withHandle(body, handle);
@@ -17,6 +20,7 @@ const send = (body: string, handle: string, webhookId?: string) => {
 
 describe("queries", () => {
   it("zero rows → zero health, empty list", async () => {
+    await db.reconcileRun.deleteMany(); // truly empty: no "Start tracking" yet
     expect(await getHealth(db, SHOP)).toEqual({ deliveries: 0, duplicatesDropped: 0, stale: 0, failed: 0, pending: 0, recovered: 0, lastReconcile: null });
     expect(await listChanges(db, SHOP, {})).toEqual([]);
   });

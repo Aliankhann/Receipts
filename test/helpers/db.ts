@@ -30,3 +30,10 @@ export async function resetDb(db: PrismaClient) {
   await db.entityState.deleteMany();
   await db.reconcileRun.deleteMany();
 }
+
+/** Same as clicking "Start tracking": a finished baseline run, so live updates for new products are logged. */
+export async function startTracking(db: PrismaClient, shop: string) {
+  await db.reconcileRun.create({
+    data: { shop, baseline: true, windowTo: new Date("2026-11-01T00:00:00Z"), status: "succeeded", finishedAt: new Date("2026-11-01T00:00:00Z") },
+  });
+}

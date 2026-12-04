@@ -2,14 +2,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type PrismaClient } from "@prisma/client";
 import { ingestDelivery, drain } from "../helpers/app";
 import { verifyHmac, signBody } from "../../app/http/hmac.server";
-import { freshDb, resetDb } from "../helpers/db";
+import { freshDb, resetDb, startTracking } from "../helpers/db";
 import { SECRET, SHOP, V, deliveryHeaders, productBody, variantBody, deleteBody, withHandle } from "../helpers/deliveries";
 
 let db: PrismaClient;
 let cleanup: () => Promise<void>;
 beforeAll(async () => ({ db, cleanup } = await freshDb("pipeline")));
 afterAll(() => cleanup());
-beforeEach(() => resetDb(db));
+beforeEach(async () => {
+  await resetDb(db);
+  await startTracking(db, SHOP);
+});
 
 async function send(body: string, handle: string, webhookId?: string) {
   const rawBody = withHandle(body, handle);
@@ -113,3 +116,45 @@ describe("ingest + worker", () => {
     expect(await db.change.count()).toBe(0);
   });
 });
+
+describe("before and after Start tracking (real database)", () => {
+  async function untracked() {
+    await db.reconcileRun.deleteMany(); // no baseline yet
+  }
+
+  it("a rename of an unseen product before tracking records state, writes no row, and the delivery is applied", async () => {
+    await untracked();
+    await send(productBody({ title: "Tee", updatedAt: "2026-11-28T12:00:10Z" }), "product_fields");
+    expect((await drain(db))[0]).toMatchObject({ status: "applied", changes: 0 });
+    expect(await db.change.count()).toBe(0);
+    expect(JSON.parse((await db.entityState.findFirstOrThrow()).data).title).toBe("Tee");
+  });
+
+  it("an unseen variant's price before tracking is stored quietly too, and is the 'before' for the next edit", async () => {
+    await untracked();
+    await send(variantBody({ price: "9.00", updatedAt: "2026-11-28T12:00:10Z" }), "variant_prices");
+    await drain(db);
+    expect(await db.change.count()).toBe(0);
+    await startTracking(db, SHOP);
+    await send(variantBody({ price: "12.00", updatedAt: "2026-11-28T12:05:00Z" }), "variant_prices");
+    await drain(db);
+    const rows = await db.change.findMany();
+    expect(rows.map((c) => [c.field, c.oldValue, c.newValue])).toEqual([["price", "9.00", "12.00"]]);
+  });
+
+  it("once a baseline has finished, an update for an unseen product (create missed) is logged as created", async () => {
+    await send(productBody({ title: "Made offline", updatedAt: "2026-11-28T12:00:10Z" }), "product_fields");
+    await drain(db);
+    expect((await db.change.findMany()).map((c) => [c.field, c.newValue])).toEqual([["created", "Made offline"]]);
+  });
+
+  it("another shop's finished baseline doesn't switch tracking on, and a manual run doesn't either", async () => {
+    await untracked();
+    await startTracking(db, "other.myshopify.com");
+    await db.reconcileRun.create({ data: { shop: SHOP, baseline: false, manual: true, windowTo: new Date(), status: "succeeded" } });
+    await send(productBody({ title: "Tee", updatedAt: "2026-11-28T12:00:10Z" }), "product_fields");
+    await drain(db);
+    expect(await db.change.count()).toBe(0);
+  });
+});
+

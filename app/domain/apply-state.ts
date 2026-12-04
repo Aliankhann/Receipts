@@ -18,19 +18,26 @@ import type {
  *     (two edits inside one timestamp tick; the later-processed one wins).
  *  4. Only fields the snapshot includes are compared, so a variant payload
  *     can never touch product fields.
+ *  5. An entity we have never seen is "new" only once tracking has started
+ *     (unseenIsNew, default true). Before that, a live update just records
+ *     the state quietly, like a baseline: the log starts at "Start tracking".
+ *  6. A baseline never writes change rows, even over state we already hold
+ *     (stored quietly by a live update before tracking, or by a baseline that
+ *     didn't finish). It only brings the stored values up to date.
  */
 export function applyState(
   stored: StoredState | null,
   incoming: Snapshot,
-  opts: { baseline?: boolean; now?: Date } = {},
+  opts: { baseline?: boolean; now?: Date; unseenIsNew?: boolean } = {},
 ): ApplyResult {
   // 1. Deletes
   if (incoming.deleted) {
     if (stored?.deletedAt) return { outcome: "unchanged", changes: [], next: null };
     const deletedAt = incoming.updatedAt ? new Date(incoming.updatedAt) : (opts.now ?? new Date());
+    const quiet = !stored && opts.unseenIsNew === false; // deleted before tracking started: nothing to log
     return {
       outcome: "deleted",
-      changes: [{ field: "deleted", oldValue: stored?.fields.title ?? null, newValue: null }],
+      changes: quiet ? [] : [{ field: "deleted", oldValue: stored?.fields.title ?? null, newValue: null }],
       next: {
         fields: stored?.fields ?? {},
         sourceUpdatedAt: stored?.sourceUpdatedAt ?? null,
@@ -45,7 +52,7 @@ export function applyState(
   // First sighting
   if (!stored) {
     const next = { fields: { ...incoming.fields }, sourceUpdatedAt: incomingAt, deletedAt: null };
-    if (opts.baseline) return { outcome: "baseline", changes: [], next };
+    if (opts.baseline || opts.unseenIsNew === false) return { outcome: "baseline", changes: [], next };
     const changes: FieldChange[] =
       incoming.kind === "product"
         ? [{ field: "created", oldValue: null, newValue: incoming.fields.title ?? null }]
@@ -64,6 +71,15 @@ export function applyState(
   const changes = diff(stored.fields, incoming.fields);
   const newerAt =
     incomingAt && (!storedAt || incomingAt.getTime() > storedAt.getTime()) ? incomingAt : storedAt;
+
+  // 6. Baseline over existing state: update, but log nothing.
+  if (opts.baseline && changes.length > 0) {
+    return {
+      outcome: "baseline",
+      changes: [],
+      next: { fields: { ...stored.fields, ...incoming.fields }, sourceUpdatedAt: newerAt, deletedAt: null },
+    };
+  }
 
   if (changes.length === 0) {
     // Nothing changed, but a newer version still moves the guard forward.

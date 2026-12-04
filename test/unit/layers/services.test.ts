@@ -47,6 +47,7 @@ describe("InboxService (fake repository)", () => {
 describe("DeliveryProcessor (fake repositories + fake unit of work)", () => {
   it("applies, then marks an older delivery stale", async () => {
     const { inbox, processor, m } = setup();
+    m.startTracking(SHOP);
     await inbox.receive(delivery(productBody({ title: "A", updatedAt: "2026-11-28T12:00:10Z" }, "product_created"), "product_created"));
     await inbox.receive(delivery(productBody({ title: "Old", updatedAt: "2026-11-28T12:00:00Z" }), "product_fields"));
     expect((await processor.drain()).map((r) => r.status)).toEqual(["applied", "stale"]);
@@ -54,6 +55,7 @@ describe("DeliveryProcessor (fake repositories + fake unit of work)", () => {
   });
   it("a throw before commit rolls back every write; the retry applies once", async () => {
     const { inbox, processor, m } = setup();
+    m.startTracking(SHOP);
     await inbox.receive(delivery(variantBody({ price: "12.00", updatedAt: "2026-11-28T12:00:10Z" }), "variant_prices"));
     const [first] = await processor.drain({ beforeCommit: () => { throw new Error("boom"); } });
     expect(first.status).toBe("retry");
@@ -74,6 +76,79 @@ describe("DeliveryProcessor (fake repositories + fake unit of work)", () => {
     await inbox.receive(delivery(JSON.stringify({ payload_url: "https://x" }), "product_fields"));
     expect((await processor.drain())[0].status).toBe("failed");
     expect(m.data.deliveries[0].lastError).toMatch(/payload_url/);
+  });
+});
+
+describe("live updates before and after \"Start tracking\"", () => {
+  const rename = (title: string, at: string) => delivery(productBody({ title, updatedAt: at }), "product_fields");
+
+  it("before tracking starts, a rename of a product we haven't seen records its state but writes no row", async () => {
+    const { inbox, processor, m } = setup();
+    await inbox.receive(rename("Tee", "2026-11-28T12:00:10Z"));
+    expect((await processor.drain())[0]).toMatchObject({ status: "applied", changes: 0 });
+    expect(m.data.changes).toHaveLength(0);
+    expect((await m.repos.states.get(SHOP, P))?.fields.title).toBe("Tee");
+  });
+
+  it("the quietly stored state is a correct 'before' for the next edit", async () => {
+    const { inbox, processor, m } = setup();
+    await inbox.receive(rename("Tee", "2026-11-28T12:00:10Z"));
+    await processor.drain();
+    m.startTracking(SHOP);
+    await inbox.receive(rename("Top", "2026-11-28T12:05:00Z"));
+    await processor.drain();
+    expect(m.data.changes.map((c) => [c.field, c.oldValue, c.newValue])).toEqual([["title", "Tee", "Top"]]);
+  });
+
+  it("after tracking starts, an update for an unseen product (its create was missed) is logged as created", async () => {
+    const { inbox, processor, m } = setup();
+    m.startTracking(SHOP);
+    await inbox.receive(rename("Offline Mug", "2026-11-28T12:00:10Z"));
+    await processor.drain();
+    expect(m.data.changes.map((c) => [c.field, c.newValue])).toEqual([["created", "Offline Mug"]]);
+  });
+
+  it("a delete of a product we never saw, before tracking, writes no row", async () => {
+    const { inbox, processor, m } = setup();
+    await inbox.receive(delivery(JSON.stringify({ topic: "Product", action: "delete", handle: "product_deleted", query_variables: { productId: P } }), "product_deleted"));
+    expect((await processor.drain())[0].status).toBe("applied");
+    expect(m.data.changes).toHaveLength(0);
+  });
+
+  it("tracking is per shop: another shop's baseline doesn't switch it on", async () => {
+    const { inbox, processor, m } = setup();
+    m.startTracking("other.myshopify.com");
+    await inbox.receive(rename("Tee", "2026-11-28T12:00:10Z"));
+    await processor.drain();
+    expect(m.data.changes).toHaveLength(0);
+  });
+
+  it("a baseline over a product stored quietly by an earlier live update writes no row either", async () => {
+    const { inbox, processor, reconcile, m } = setup();
+    await inbox.receive(rename("Tee", "2026-11-28T12:00:10Z")); // before tracking: stored quietly
+    await processor.drain();
+    const catalog: Catalog = { async *changedSince() { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T12:30:00Z", fields: { title: "Top" }, productTitle: "Top" }]; } };
+    const r = await reconcile.run(SHOP, catalog, { now: new Date("2026-11-28T13:00:00Z") });
+    expect([r.baseline, r.recovered]).toEqual([true, 0]);
+    expect(m.data.changes).toHaveLength(0);
+    expect((await m.repos.states.get(SHOP, P))?.fields.title).toBe("Top");
+  });
+
+  it("a manual --since store check before any baseline logs nothing as created", async () => {
+    const { reconcile, m } = setup();
+    const catalog: Catalog = { async *changedSince() { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T13:30:00Z", fields: { title: "Old product" }, productTitle: "Old product" }]; } };
+    const r = await reconcile.run(SHOP, catalog, { since: new Date("2026-11-28T00:00:00Z"), now: new Date("2026-11-28T14:00:00Z") });
+    expect(r.status).toBe("succeeded");
+    expect(m.data.changes).toHaveLength(0);
+    expect((await m.repos.states.get(SHOP, P))?.fields.title).toBe("Old product");
+  });
+
+  it("a store check still treats an unseen product as new, once a checkpoint exists", async () => {
+    const { reconcile, m } = setup();
+    const cat = (title: string): Catalog => ({ async *changedSince() { yield [{ kind: "product", gid: P, productGid: P, updatedAt: "2026-11-28T13:30:00Z", fields: { title }, productTitle: title }]; } });
+    await reconcile.run(SHOP, { async *changedSince() { yield []; } }, { now: new Date("2026-11-28T13:00:00Z") }); // baseline with nothing in it
+    await reconcile.run(SHOP, cat("Made while offline"));
+    expect(m.data.changes.map((c) => [c.field, c.source])).toEqual([["created", "reconcile"]]);
   });
 });
 
@@ -140,7 +215,8 @@ describe("ReconcileService (fake Catalog)", () => {
 
 describe("ChangesService (read side)", () => {
   it("ignores unknown filters and bad cursors", async () => {
-    const { inbox, processor, changes } = setup();
+    const { inbox, processor, changes, m } = setup();
+    m.startTracking(SHOP);
     await inbox.receive(delivery(productBody({ title: "A", updatedAt: "2026-11-28T12:00:00Z" }, "product_created"), "product_created"));
     await processor.drain();
     expect(await changes.list(SHOP, { field: "bogus", source: "' OR 1=1", before: -5 })).toHaveLength(1);

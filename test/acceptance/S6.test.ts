@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type PrismaClient } from "@prisma/client";
 import { ingestDelivery, MAX_ATTEMPTS, drain, processNext } from "../helpers/app";
 import { signBody } from "../../app/http/hmac.server";
-import { freshDb, resetDb } from "../helpers/db";
+import { freshDb, resetDb, startTracking } from "../helpers/db";
 import { SECRET, SHOP, deliveryHeaders, deleteBody, productBody, variantBody } from "../helpers/deliveries";
 import { VG, PG, sender, t } from "./_util";
 
@@ -10,7 +10,10 @@ let db: PrismaClient;
 let cleanup: () => Promise<void>;
 beforeAll(async () => ({ db, cleanup } = await freshDb("acc-s6")));
 afterAll(() => cleanup());
-beforeEach(() => resetDb(db));
+beforeEach(async () => {
+  await resetDb(db);
+  await startTracking(db, SHOP);
+});
 const send = (...a: Parameters<ReturnType<typeof sender>>) => sender(db)(...a);
 const counts = async () => ({ d: await db.delivery.count(), c: await db.change.count(), s: await db.entityState.count() });
 const seedVariant = (price: string, at: string) =>
@@ -222,6 +225,7 @@ describe("S6 break", () => {
   });
 
   it("two shops with the same product gid keep separate state and changes", async () => {
+    await startTracking(db, "other.myshopify.com");
     await send(productBody({ title: "A", updatedAt: t(1) }), "product_created", "s1");
     await send(productBody({ title: "B", updatedAt: t(1) }), "product_created", "s2", { "shopify-shop-domain": "other.myshopify.com" });
     await drain(db);

@@ -113,3 +113,50 @@ describe("applyState", () => {
     expect(r.next?.sourceUpdatedAt?.toISOString()).toBe(t(20));
   });
 });
+
+describe("applyState before tracking has started (unseenIsNew: false)", () => {
+  it("an unseen product is stored quietly: no 'created' row", () => {
+    const r = applyState(null, product({ title: "Tee", status: "ACTIVE" }), { unseenIsNew: false });
+    expect(r.outcome).toBe("baseline");
+    expect(r.changes).toEqual([]);
+    expect(r.next?.fields.title).toBe("Tee");
+  });
+  it("an unseen variant is stored quietly: no 'Variant added' row", () => {
+    const r = applyState(null, variant({ price: "9.00", compareAtPrice: null }), { unseenIsNew: false });
+    expect(r.changes).toEqual([]);
+    expect(r.next?.fields.price).toBe("9.00");
+  });
+  it("deleting a product we never saw leaves a tombstone but no row", () => {
+    const r = applyState(null, { ...product({}), deleted: true, updatedAt: null }, { unseenIsNew: false, now: new Date(t(40)) });
+    expect(r.outcome).toBe("deleted");
+    expect(r.changes).toEqual([]);
+    expect(r.next?.deletedAt).not.toBeNull();
+  });
+  it("a product we DO hold still logs changes and deletes normally", () => {
+    expect(applyState(stored({ title: "A" }), product({ title: "B" }, t(20)), { unseenIsNew: false }).changes).toHaveLength(1);
+    expect(applyState(stored({ title: "A" }), { ...product({}), deleted: true }, { unseenIsNew: false }).changes).toHaveLength(1);
+  });
+  it("the default is unchanged: unseen means new", () => {
+    expect(applyState(null, product({ title: "A" })).outcome).toBe("created");
+  });
+});
+
+describe("applyState during a baseline over state we already hold", () => {
+  it("updates the stored values but writes no change rows", () => {
+    const r = applyState(stored({ title: "Tee" }, t(10)), product({ title: "Top" }, t(30)), { baseline: true });
+    expect(r.outcome).toBe("baseline");
+    expect(r.changes).toEqual([]);
+    expect(r.next?.fields.title).toBe("Top");
+    expect(r.next?.sourceUpdatedAt?.toISOString()).toBe(t(30));
+  });
+  it("same values: nothing to do", () => {
+    expect(applyState(stored({ title: "Tee" }, t(10)), product({ title: "Tee" }, t(10)), { baseline: true }).outcome).toBe("unchanged");
+  });
+  it("an older snapshot is still stale, and a deleted product stays deleted", () => {
+    expect(applyState(stored({ title: "Top" }, t(30)), product({ title: "Tee" }, t(10)), { baseline: true }).outcome).toBe("stale");
+    expect(applyState(stored({ title: "Top" }, t(30), new Date(t(40))), product({ title: "Zombie" }, t(50)), { baseline: true }).outcome).toBe("stale");
+  });
+  it("outside a baseline the same input still writes the row", () => {
+    expect(applyState(stored({ title: "Tee" }, t(10)), product({ title: "Top" }, t(30))).changes).toHaveLength(1);
+  });
+});
